@@ -6,6 +6,8 @@ export type Container = {
   orientation?: 'landscape' | 'portrait';
 };
 
+export type Percentage = `${string}%`;
+
 // Borders
 
 export type BorderStyleValue = 'dashed' | 'dotted' | 'solid';
@@ -46,10 +48,10 @@ export type BorderSafeStyle = BorderExpandedStyle & {
   borderRightWidth?: number;
   borderBottomWidth?: number;
   borderLeftWidth?: number;
-  borderTopLeftRadius?: number;
-  borderTopRightRadius?: number;
-  borderBottomRightRadius?: number;
-  borderBottomLeftRadius?: number;
+  borderTopLeftRadius?: number | Percentage;
+  borderTopRightRadius?: number | Percentage;
+  borderBottomRightRadius?: number | Percentage;
+  borderBottomLeftRadius?: number | Percentage;
 };
 
 export type BorderStyle = BorderShorthandStyle & BorderExpandedStyle;
@@ -131,8 +133,8 @@ export type GapExpandedStyle = {
 };
 
 export type GapSafeStyle = {
-  rowGap?: number;
-  columnGap?: number;
+  rowGap?: number | string;
+  columnGap?: number | string;
 };
 
 export type GapStyle = GapShorthandStyle & GapExpandedStyle;
@@ -158,6 +160,38 @@ export type PositioningStyle = PositionShorthandStyle & PositionExpandedStyle;
 
 // Transform
 
+export type ScaleTransform = {
+  operation: 'scale';
+  value: [number, number];
+};
+
+export type TranslateTransform = {
+  operation: 'translate';
+  value: [number, number];
+};
+
+export type RotateTransform = {
+  operation: 'rotate';
+  value: [number, number, number];
+};
+
+export type SkewTransform = {
+  operation: 'skew';
+  value: [number, number];
+};
+
+export type MatrixTransform = {
+  operation: 'matrix';
+  value: [number, number, number, number, number, number];
+};
+
+export type Transform =
+  | ScaleTransform
+  | TranslateTransform
+  | RotateTransform
+  | SkewTransform
+  | MatrixTransform;
+
 export type TransformShorthandStyle = {
   transformOrigin?: number | string;
 };
@@ -165,12 +199,15 @@ export type TransformShorthandStyle = {
 export type TransformExpandedStyle = {
   transformOriginX?: number | string;
   transformOriginY?: number | string;
-  transform?: string;
+  transform?: string | Transform[];
+  gradientTransform?: string | Transform[];
 };
 
-export type TransformSafeStyle = TransformExpandedStyle & {
-  transformOriginX?: number;
-  transformOriginY?: number;
+export type TransformSafeStyle = Omit<TransformExpandedStyle, 'transform'> & {
+  transformOriginX?: number | Percentage;
+  transformOriginY?: number | Percentage;
+  transform?: Transform[];
+  gradientTransform?: Transform[];
 };
 
 export type TransformStyle = TransformShorthandStyle & TransformExpandedStyle;
@@ -181,13 +218,42 @@ export type Display = 'flex' | 'none';
 
 export type Position = 'absolute' | 'relative' | 'static';
 
+export type Float = 'left' | 'right' | 'none';
+
+export type Clear = Float | 'both';
+
+export type ShapeScalar = number | Percentage;
+
+export type ShapeRadius = ShapeScalar | 'closest-side' | 'farthest-side';
+
+export type ShapeOutside =
+  | { type: 'circle'; cx: ShapeScalar; cy: ShapeScalar; r: ShapeRadius }
+  | {
+      type: 'ellipse';
+      cx: ShapeScalar;
+      cy: ShapeScalar;
+      rx: ShapeRadius;
+      ry: ShapeRadius;
+    }
+  | { type: 'polygon'; points: { x: ShapeScalar; y: ShapeScalar }[] }
+  | {
+      type: 'inset';
+      top: ShapeScalar;
+      right: ShapeScalar;
+      bottom: ShapeScalar;
+      left: ShapeScalar;
+    };
+
 export type LayoutStyle = {
   aspectRatio?: number | string;
   bottom?: number | string;
+  clear?: Clear;
   display?: Display;
+  float?: Float;
   left?: number | string;
   position?: Position;
   right?: number | string;
+  shapeOutside?: string | ShapeOutside;
   top?: number | string;
   overflow?: 'hidden';
   zIndex?: number | string;
@@ -198,8 +264,11 @@ export type LayoutExpandedStyle = LayoutStyle;
 export type LayoutSafeStyle = LayoutExpandedStyle & {
   aspectRatio?: number;
   bottom?: number;
+  clear?: Clear;
+  float?: Float;
   left?: number;
   right?: number;
+  shapeOutside?: ShapeOutside;
   top?: number;
   zIndex?: number;
 };
@@ -218,12 +287,12 @@ export type DimensionStyle = {
 export type DimensionExpandedStyle = DimensionStyle;
 
 export type DimensionSafeStyle = DimensionExpandedStyle & {
-  height?: number;
-  maxHeight?: number;
-  maxWidth?: number;
-  minHeight?: number;
-  minWidth?: number;
-  width?: number;
+  height?: number | Percentage;
+  maxHeight?: number | Percentage;
+  maxWidth?: number | Percentage;
+  minHeight?: number | Percentage;
+  minWidth?: number | Percentage;
+  width?: number | Percentage;
 };
 
 // Colors
@@ -275,18 +344,61 @@ export type TextDecoration =
 
 export type TextDecorationStyle = 'dashed' | 'dotted' | 'solid' | string;
 
-export type TextTransform = 'capitalize' | 'lowercase' | 'uppercase' | 'none';
+export type TextTransform =
+  | 'capitalize'
+  | 'lowercase'
+  | 'uppercase'
+  | 'upperfirst'
+  | 'none';
 
 export type VerticalAlign = 'sub' | 'super';
 
+export type FontFeatureSetting =
+  | 'liga'
+  | 'dlig'
+  | 'onum'
+  | 'lnum'
+  | 'tnum'
+  | 'zero'
+  | 'frac'
+  | 'sups'
+  | 'subs'
+  | 'smcp'
+  | 'c2sc'
+  | 'case'
+  | 'hlig'
+  | 'calt'
+  | 'swsh'
+  | 'hist'
+  | `ss${'01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12' | '13' | '14' | '15' | '16' | '17' | '18' | '19' | '20'}`
+  | 'kern'
+  | 'locl'
+  | 'rlig'
+  | 'medi'
+  | 'init'
+  | 'isol'
+  | 'fina'
+  | 'mark'
+  | 'mkmk'
+  // fonts may expose any OpenType feature tag; the list above is for autocomplete
+  | (string & {});
+
+export type FontFeatureSettings =
+  | FontFeatureSetting[]
+  | Partial<Record<FontFeatureSetting, number | boolean>>;
+
+export type SafeFontFeatureSettings = Record<string, boolean>;
+
 export type TextStyle = {
+  direction?: 'ltr' | 'rtl';
   fontSize?: number | string;
   fontFamily?: string | string[];
   fontStyle?: FontStyle;
   fontWeight?: FontWeight;
+  fontFeatureSettings?: FontFeatureSettings;
   letterSpacing?: number | string;
   lineHeight?: number | string;
-  maxLines?: number;
+  maxLines?: number | string;
   textAlign?: TextAlign;
   textDecoration?: TextDecoration;
   textDecorationColor?: string;
@@ -302,6 +414,7 @@ export type TextExpandedStyle = TextStyle;
 export type TextSafeStyle = TextExpandedStyle & {
   fontSize?: number;
   fontWeight?: number;
+  fontFeatureSettings?: SafeFontFeatureSettings;
   letterSpacing?: number;
   lineHeight?: number;
 };
@@ -322,10 +435,10 @@ export type MarginExpandedStyle = {
 };
 
 export type MarginSafeStyle = MarginExpandedStyle & {
-  marginTop?: number;
-  marginRight?: number;
-  marginBottom?: number;
-  marginLeft?: number;
+  marginTop?: number | Percentage;
+  marginRight?: number | Percentage;
+  marginBottom?: number | Percentage;
+  marginLeft?: number | Percentage;
 };
 
 export type MarginStyle = MarginShorthandStyle & MarginExpandedStyle;
@@ -346,10 +459,10 @@ export type PaddingExpandedStyle = {
 };
 
 export type PaddingSafeStyle = PaddingExpandedStyle & {
-  paddingTop?: number;
-  paddingRight?: number;
-  paddingBottom?: number;
-  paddingLeft?: number;
+  paddingTop?: number | Percentage;
+  paddingRight?: number | Percentage;
+  paddingBottom?: number | Percentage;
+  paddingLeft?: number | Percentage;
 };
 
 export type PaddingStyle = PaddingShorthandStyle & PaddingExpandedStyle;
@@ -366,7 +479,7 @@ export interface SvgStyle {
   strokeOpacity?: string | number;
   textAnchor?: 'start' | 'middle' | 'end';
   strokeLinecap?: 'butt' | 'round' | 'square';
-  strokeLinejoin?: 'butt' | 'round' | 'square';
+  strokeLinejoin?: 'butt' | 'round' | 'square' | 'miter' | 'bevel';
   visibility?: 'visible' | 'hidden' | 'collapse';
   clipPath?: string;
   dominantBaseline?:
@@ -408,7 +521,14 @@ type MediaQueryStyle = {
 
 export type Style = BaseStyle & MediaQueryStyle;
 
-export type StyleKey = keyof Style;
+type RecursiveArray<T> = Array<T | ReadonlyArray<T> | RecursiveArray<T>>;
+
+export type StyleProp =
+  | Style
+  | Style[]
+  | RecursiveArray<Style | Style[] | undefined>;
+
+export type StyleKey = keyof BaseStyle;
 
 export type ExpandedStyle = BorderExpandedStyle &
   ColorExpandedStyle &

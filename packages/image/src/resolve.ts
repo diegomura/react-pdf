@@ -4,18 +4,19 @@ import path from 'path';
 
 import PNG from './png';
 import JPEG from './jpeg';
+import SVG from './svg';
 import createCache from './cache.js';
 import {
+  Image,
   Base64ImageSrc,
   DataImageSrc,
-  Image,
   ImageFormat,
   ImageSrc,
   LocalImageSrc,
   RemoteImageSrc,
 } from './types';
 
-export const IMAGE_CACHE = createCache<Promise<Image>>({ limit: 30 });
+export const IMAGE_CACHE = createCache<Promise<Image | null>>({ limit: 30 });
 
 const isBuffer = Buffer.isBuffer;
 
@@ -27,45 +28,52 @@ const isDataImageSrc = (src: ImageSrc): src is DataImageSrc => {
   return 'data' in src;
 };
 
-const isBase64Src = (imageSrc: ImageSrc): imageSrc is Base64ImageSrc =>
-  'uri' in imageSrc &&
-  /^data:image\/[a-zA-Z]*;base64,[^"]*/g.test(imageSrc.uri);
+const isDataUri = (imageSrc: ImageSrc): imageSrc is Base64ImageSrc =>
+  'uri' in imageSrc && imageSrc.uri.startsWith('data:');
 
 const getAbsoluteLocalPath = (src: string) => {
   if (BROWSER) {
     throw new Error('Cannot check local paths in client-side environment');
   }
 
-  const {
-    protocol,
-    auth,
-    host,
-    port,
-    hostname,
-    path: pathname,
-  } = url.parse(src);
+  try {
+    const parsed = new URL(src);
 
-  const absolutePath = path.resolve(pathname);
+    if (
+      parsed.protocol !== 'file:' ||
+      parsed.username ||
+      parsed.password ||
+      parsed.host
+    ) {
+      return undefined;
+    }
 
-  if ((protocol && protocol !== 'file:') || auth || host || port || hostname) {
-    return undefined;
+    return url.fileURLToPath(parsed.href);
+  } catch {
+    if (!src) {
+      return undefined;
+    }
+
+    if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(src)) {
+      return undefined;
+    }
+
+    return path.resolve(src);
   }
-
-  return absolutePath;
 };
 
 const fetchLocalFile = (src: LocalImageSrc): Promise<Buffer> =>
   new Promise((resolve, reject) => {
     try {
       if (BROWSER) {
-        reject(new Error('Cannot fetch local file in this environemnt'));
+        reject(new Error('Cannot fetch local file in this environment'));
         return;
       }
 
       const absolutePath = getAbsoluteLocalPath(src.uri);
 
       if (!absolutePath) {
-        reject(new Error(`Cannot fetch non-local path: ${src}`));
+        reject(new Error(`Cannot fetch non-local path: ${src.uri}`));
         return;
       }
 
@@ -94,16 +102,24 @@ const fetchRemoteFile = async (src: RemoteImageSrc) => {
 
 const isValidFormat = (format: string): format is ImageFormat => {
   const lower = format.toLowerCase();
-  return lower === 'jpg' || lower === 'jpeg' || lower === 'png';
+  return (
+    lower === 'jpg' ||
+    lower === 'jpeg' ||
+    lower === 'png' ||
+    lower === 'svg' ||
+    lower === 'svg+xml'
+  );
 };
 
-const guessFormat = (buffer: Buffer) => {
+const getImageFormat = (buffer: Buffer) => {
   let format;
 
   if (JPEG.isValid(buffer)) {
-    format = 'jpg';
+    format = 'jpg' as const;
   } else if (PNG.isValid(buffer)) {
-    format = 'png';
+    format = 'png' as const;
+  } else if (SVG.isValid(buffer)) {
+    format = 'svg' as const;
   }
 
   return format;
@@ -116,19 +132,24 @@ function getImage(body: Buffer, format: string): Image | null {
       return new JPEG(body);
     case 'png':
       return new PNG(body);
+    case 'svg':
+    case 'svg+xml':
+      return new SVG(body);
     default:
       return null;
   }
 }
 
 const resolveBase64Image = async ({ uri }: Base64ImageSrc) => {
-  const match = /^data:image\/([a-zA-Z]*);base64,([^"]*)/g.exec(uri);
+  const match = /^data:image\/([a-zA-Z+]*);base64,([^"]*)/g.exec(uri);
+
+  if (!match) throw new Error(`Invalid base64 image: ${uri}`);
+
   const format = match[1];
   const data = match[2];
 
-  if (!isValidFormat(format)) {
+  if (!isValidFormat(format))
     throw new Error(`Base64 image invalid format: ${format}`);
-  }
 
   return getImage(Buffer.from(data, 'base64'), format);
 };
@@ -142,7 +163,7 @@ const resolveImageFromData = async (src: DataImageSrc) => {
 };
 
 const resolveBufferImage = async (buffer: Buffer) => {
-  const format = guessFormat(buffer);
+  const format = getImageFormat(buffer);
 
   if (format) {
     return getImage(buffer, format);
@@ -174,31 +195,6 @@ const resolveBlobImage = async (blob: Blob) => {
   return getImage(Buffer.from(buffer), format);
 };
 
-const getImageFormat = (body: Buffer) => {
-  const isPng =
-    body[0] === 137 &&
-    body[1] === 80 &&
-    body[2] === 78 &&
-    body[3] === 71 &&
-    body[4] === 13 &&
-    body[5] === 10 &&
-    body[6] === 26 &&
-    body[7] === 10;
-
-  const isJpg = body[0] === 255 && body[1] === 216 && body[2] === 255;
-
-  let extension = '';
-  if (isPng) {
-    extension = 'png';
-  } else if (isJpg) {
-    extension = 'jpg';
-  } else {
-    throw new Error('Not valid image extension');
-  }
-
-  return extension;
-};
-
 const resolveImageFromUrl = async (src: LocalImageSrc | RemoteImageSrc) => {
   const data =
     !BROWSER && getAbsoluteLocalPath(src.uri)
@@ -207,13 +203,17 @@ const resolveImageFromUrl = async (src: LocalImageSrc | RemoteImageSrc) => {
 
   const format = getImageFormat(data);
 
+  if (!format) {
+    throw new Error('Not valid image extension');
+  }
+
   return getImage(data, format);
 };
 
 const getCacheKey = (src: ImageSrc): string | null => {
   if (isBlob(src) || isBuffer(src)) return null;
 
-  if (isDataImageSrc(src)) return src.data.toString();
+  if (isDataImageSrc(src)) return src.data?.toString('base64') ?? null;
 
   return src.uri;
 };
@@ -229,16 +229,12 @@ const resolveImage = (src: ImageSrc, { cache = true } = {}) => {
     image = resolveBufferImage(src);
   } else if (cache && IMAGE_CACHE.get(cacheKey)) {
     return IMAGE_CACHE.get(cacheKey);
-  } else if (isBase64Src(src)) {
+  } else if (isDataUri(src)) {
     image = resolveBase64Image(src);
   } else if (isDataImageSrc(src)) {
     image = resolveImageFromData(src);
   } else {
     image = resolveImageFromUrl(src);
-  }
-
-  if (!image) {
-    throw new Error('Cannot resolve image');
   }
 
   if (cache && cacheKey) {

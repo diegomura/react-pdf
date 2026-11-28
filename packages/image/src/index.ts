@@ -1,5 +1,5 @@
 import resolveImage from './resolve';
 
-export type { ImageSrc } from './types';
+export type { Image, ImageSrc, SvgImage, RasterImage } from './types';
 
 export default resolveImage;

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import font from '../internal/font';
 import pluck from '../internal/pluck';
 import resolveYOffset from '../../src/layout/resolveYOffset';
+import { Glyph } from '../../src/types';
 
 const instance = resolveYOffset();
 
@@ -21,7 +22,7 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
           positions: [
             {
               xAdvance: 8,
@@ -54,6 +55,7 @@ describe('resolveYOffset', () => {
               yOffset: 0,
             }, // m
           ],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
         },
       ],
@@ -77,7 +79,7 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
           positions: [
             {
               xAdvance: 8,
@@ -110,8 +112,9 @@ describe('resolveYOffset', () => {
               yOffset: 0,
             }, // m
           ],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
-          attributes: { font: {} },
+          attributes: { font: [] },
         },
       ],
     };
@@ -134,7 +137,7 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
           positions: [
             {
               xAdvance: 8,
@@ -167,6 +170,7 @@ describe('resolveYOffset', () => {
               yOffset: 0,
             }, // m
           ],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
           attributes: { yOffset: 20 },
         },
@@ -191,9 +195,10 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
-          attributes: { yOffset: 20, font },
+          attributes: { yOffset: 20, font: [font] },
         },
       ],
     };
@@ -216,7 +221,7 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
           positions: [
             {
               xAdvance: 8,
@@ -249,14 +254,16 @@ describe('resolveYOffset', () => {
               yOffset: 0,
             }, // m
           ],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
-          attributes: { yOffset: 20, font },
+          attributes: { yOffset: 20, font: [font] },
         },
       ],
     };
 
     instance(string);
 
+    expect(string.runs[0].stringIndices).toEqual([0, 1, 2, 3, 4]);
     expect(string.runs[0].glyphIndices).toEqual([0, 1, 2, 3, 4]);
     expect(pluck('id', string.runs[0].glyphs)).toEqual([
       76, 111, 114, 101, 109,
@@ -279,7 +286,7 @@ describe('resolveYOffset', () => {
             { id: 114, advanceWidth: 10, codePoints: [114] }, // r
             { id: 101, advanceWidth: 10, codePoints: [101] }, // e
             { id: 109, advanceWidth: 10, codePoints: [109] }, // m
-          ],
+          ] as Glyph[],
           positions: [
             {
               xAdvance: 8,
@@ -312,13 +319,15 @@ describe('resolveYOffset', () => {
               yOffset: 0,
             }, // m
           ],
+          stringIndices: [0, 1, 2, 3, 4],
           glyphIndices: [0, 1, 2, 3, 4],
-          attributes: { yOffset: 20, font },
+          attributes: { yOffset: 0.4, fontSize: 10, font: [font] },
         },
       ],
     };
     const result = instance(string);
 
+    expect(result.runs[0].stringIndices).toEqual([0, 1, 2, 3, 4]);
     expect(result.runs[0].glyphIndices).toEqual([0, 1, 2, 3, 4]);
     expect(pluck('id', result.runs[0].glyphs!)).toEqual([
       76, 111, 114, 101, 109,
@@ -327,7 +336,7 @@ describe('resolveYOffset', () => {
       8, 7, 6, 5, 4,
     ]);
     expect(pluck('yOffset', result.runs[0].positions!)).toEqual([
-      40, 40, 40, 40, 40,
-    ]); // yOffset * font.unitsPerEm
+      4, 4, 4, 4, 4,
+    ]); // yOffset * fontSize
   });
 });

@@ -11,6 +11,11 @@ import {
 } from '@react-pdf/renderer';
 import renderToImage from './renderComponent';
 
+Font.register({
+  family: 'NotoSansJP',
+  src: 'https://fonts.gstatic.com/s/notosansjp/v52/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEj75s.ttf',
+});
+
 const styles = StyleSheet.create({
   title: {
     margin: 20,
@@ -120,6 +125,80 @@ describe('text', () => {
             <Text style={{ verticalAlign: 'super', fontSize: 10 }}>ipsum</Text>
             <Text style={{ verticalAlign: 'sub', fontSize: 10 }}>dolor</Text>
           </Text>
+        </Page>
+      </Document>,
+    );
+
+    expect(image).toMatchImageSnapshot();
+  });
+
+  test('should synthesize superscripts and subscripts the font lacks', async () => {
+    const image = await renderToImage(
+      <Document>
+        <Page size={[220, 70]} style={{ padding: 8, fontSize: 18 }}>
+          <Text>x², x³, x⁴, x¹⁰, xⁿ, x⁻¹</Text>
+          <Text>H₂O, x₀, x₍₁₎, xₐ, xₙ</Text>
+        </Page>
+      </Document>,
+    );
+
+    expect(image).toMatchImageSnapshot();
+  });
+
+  test('should hyphenate text with soft hyphen', async () => {
+    const shy = '\u00ad';
+
+    const style = {
+      text: {
+        fontFamily: 'Oswald',
+        fontSize: 20,
+        width: 100,
+        border: '1px solid red',
+      },
+    };
+
+    const image = await renderToImage(
+      <Document>
+        <Page style={{ padding: 20 }}>
+          <Text
+            style={style.text}
+          >{`Potentieel broeikas${shy}gas${shy}emissie${shy}rapport`}</Text>
+
+          <Text
+            style={style.text}
+          >{`Potentieel broeikas${shy}gasemissie${shy}rapport`}</Text>
+        </Page>
+      </Document>,
+    );
+
+    expect(image).toMatchImageSnapshot();
+  });
+
+  test('should wrap CJK text at character boundaries', async () => {
+    const image = await renderToImage(
+      <Document>
+        <Page size={[200, 120]} style={{ padding: 10 }}>
+          <View style={{ width: 80, padding: 5, border: '1px solid #ccc' }}>
+            <Text style={{ fontFamily: 'NotoSansJP', fontSize: 12 }}>
+              本当に長いテキスト
+            </Text>
+          </View>
+        </Page>
+      </Document>,
+    );
+
+    expect(image).toMatchImageSnapshot();
+  });
+
+  test('should wrap mixed CJK and Latin text', async () => {
+    const image = await renderToImage(
+      <Document>
+        <Page size={[200, 120]} style={{ padding: 10 }}>
+          <View style={{ width: 100, padding: 5, border: '1px solid #ccc' }}>
+            <Text style={{ fontFamily: 'NotoSansJP', fontSize: 12 }}>
+              Hello世界！これはテストです。
+            </Text>
+          </View>
         </Page>
       </Document>,
     );

@@ -1,16 +1,29 @@
+import * as fontkit from 'fontkit';
+
+export type Font = Omit<fontkit.Font, 'type'> & {
+  type: 'TTF' | 'WOFF' | 'WOFF2' | 'STANDARD';
+  encode?: (string: string) => number[];
+};
+
 export type FontStyle = 'normal' | 'italic' | 'oblique';
 
 export type FontWeight =
   | number
   | 'thin'
+  | 'hairline'
   | 'ultralight'
+  | 'extralight'
   | 'light'
   | 'normal'
   | 'medium'
   | 'semibold'
+  | 'demibold'
   | 'bold'
   | 'ultrabold'
-  | 'heavy';
+  | 'extrabold'
+  | 'heavy'
+  | 'black'
+  | `${number}`;
 
 export type FontDescriptor = {
   fontFamily: string;
@@ -18,15 +31,20 @@ export type FontDescriptor = {
   fontWeight?: FontWeight;
 };
 
-export type FontSourceOptions = {
-  postscriptName?: string;
+export type RemoteOptions = {
   method?: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   headers?: Record<string, string>;
   body?: any;
 };
 
+export type FontSourceOptions = {
+  postscriptName?: string;
+} & RemoteOptions;
+
+export type FontSourceData = Uint8Array | ArrayBuffer;
+
 export type FontSource = {
-  src: string;
+  src: string | FontSourceData;
   fontStyle?: FontStyle;
   fontWeight?: FontWeight;
 } & FontSourceOptions;
@@ -53,4 +71,14 @@ interface EmojiSourceBuilder {
 
 export type EmojiSource = EmojiSourceUrl | EmojiSourceBuilder;
 
-export type HyphenationCallback = (word: string) => string[];
+export type HyphenatedPart = {
+  string: string;
+  hyphen?: '-' | null;
+};
+
+export type HyphenatedWord = (string | HyphenatedPart)[];
+
+export type HyphenationCallback = (
+  word: string,
+  fallback: (word: string) => string[],
+) => HyphenatedWord;

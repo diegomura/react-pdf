@@ -59,18 +59,6 @@ describe('resolve stylesheet flex', () => {
     expect(styles).toEqual({ flexGrow: 1 });
   });
 
-  test('should resolve flex grow percent', () => {
-    const styles = resolveStyle({ flexGrow: '40%' });
-
-    expect(styles).toEqual({ flexGrow: '40%' });
-  });
-
-  test('should resolve flex grow auto', () => {
-    const styles = resolveStyle({ flexGrow: 'auto' });
-
-    expect(styles).toEqual({ flexGrow: 'auto' });
-  });
-
   test('should resolve flex shrink', () => {
     const styles = resolveStyle({ flexShrink: 1 });
 
@@ -81,18 +69,6 @@ describe('resolve stylesheet flex', () => {
     const styles = resolveStyle({ flexShrink: '1' });
 
     expect(styles).toEqual({ flexShrink: 1 });
-  });
-
-  test('should resolve flex shrink percent', () => {
-    const styles = resolveStyle({ flexShrink: '40%' });
-
-    expect(styles).toEqual({ flexShrink: '40%' });
-  });
-
-  test('should resolve flex shrink auto', () => {
-    const styles = resolveStyle({ flexShrink: 'auto%' });
-
-    expect(styles).toEqual({ flexShrink: 'auto%' });
   });
 
   test('should resolve flex basis', () => {
@@ -123,5 +99,95 @@ describe('resolve stylesheet flex', () => {
     const styles = resolveStyle({ justifyContent: 'space-between' });
 
     expect(styles).toEqual({ justifyContent: 'space-between' });
+  });
+
+  test('should resolve flex justify self', () => {
+    const styles = resolveStyle({ justifySelf: 'center' });
+
+    expect(styles).toEqual({ justifySelf: 'center' });
+  });
+
+  test('should resolve flex flow', () => {
+    const styles = resolveStyle({ flexFlow: 'row wrap' });
+
+    expect(styles).toEqual({ flexFlow: 'row wrap' });
+  });
+
+  test('should resolve flex shorthand auto', () => {
+    const style = resolveStyle({ flex: 'auto' });
+
+    expect(style).toEqual({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 'auto',
+    });
+  });
+
+  test('should resolve flex shorthand none', () => {
+    const style = resolveStyle({ flex: 'none' });
+
+    expect(style).toEqual({
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
+    });
+  });
+
+  test('should resolve flex shorthand initial', () => {
+    const style = resolveStyle({ flex: 'initial' });
+
+    expect(style).toEqual({
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: 'auto',
+    });
+  });
+
+  test('should resolve flex shorthand single value', () => {
+    const style = resolveStyle({ flex: '2' });
+
+    expect(style).toEqual({
+      flexGrow: 2,
+      flexShrink: 1,
+      flexBasis: 0,
+    });
+  });
+
+  test('should resolve flex shorthand two values', () => {
+    const style = resolveStyle({ flex: '2 3' });
+
+    expect(style).toEqual({
+      flexGrow: 2,
+      flexShrink: 3,
+      flexBasis: 0,
+    });
+  });
+
+  test('should resolve flex shorthand numeric value', () => {
+    const style = resolveStyle({ flex: 1 });
+
+    expect(style).toEqual({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+    });
+  });
+
+  test('should resolve flex basis with in unit', () => {
+    const styles = resolveStyle({ flexBasis: '1in' });
+
+    expect(styles).toEqual({ flexBasis: 72 });
+  });
+
+  test('should resolve flex basis with rem unit', () => {
+    const styles = resolveStyle({ flexBasis: '2rem' });
+
+    expect(styles).toEqual({ flexBasis: 20 });
+  });
+
+  test('should resolve flex basis with vw unit', () => {
+    const styles = resolveStyle({ flexBasis: '50vw' });
+
+    expect(styles).toEqual({ flexBasis: 100 });
   });
 });

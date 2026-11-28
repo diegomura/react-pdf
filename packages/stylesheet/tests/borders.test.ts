@@ -58,7 +58,7 @@ describe('resolve stylesheet borders', () => {
   test('should resolve border right shorthand', () => {
     const styles = resolveStyle({ borderRight: '1 solid red' });
 
-    expect(resolveStyle(styles)).toEqual({
+    expect(styles).toEqual({
       borderRightColor: 'red',
       borderRightStyle: 'solid',
       borderRightWidth: 1,
@@ -68,7 +68,7 @@ describe('resolve stylesheet borders', () => {
   test('should resolve border bottom shorthand', () => {
     const styles = resolveStyle({ borderBottom: '1px dashed #000' });
 
-    expect(resolveStyle(styles)).toEqual({
+    expect(styles).toEqual({
       borderBottomColor: '#000',
       borderBottomStyle: 'dashed',
       borderBottomWidth: 1,
@@ -78,7 +78,7 @@ describe('resolve stylesheet borders', () => {
   test('should resolve border left shorthand', () => {
     const styles = resolveStyle({ borderLeft: '1in solid rgb(1, 0, 0)' });
 
-    expect(resolveStyle(styles)).toEqual({
+    expect(styles).toEqual({
       borderLeftColor: '#010000',
       borderLeftStyle: 'solid',
       borderLeftWidth: 72,
@@ -144,10 +144,10 @@ describe('resolve stylesheet borders', () => {
     const styles = resolveStyle({ borderColor: 'hsla(0, 100%, 50%, 0.5)' });
 
     expect(styles).toEqual({
-      borderTopColor: '#FF0000',
-      borderRightColor: '#FF0000',
-      borderBottomColor: '#FF0000',
-      borderLeftColor: '#FF0000',
+      borderTopColor: '#FF000080',
+      borderRightColor: '#FF000080',
+      borderBottomColor: '#FF000080',
+      borderLeftColor: '#FF000080',
     });
   });
 
@@ -224,10 +224,10 @@ describe('resolve stylesheet borders', () => {
     });
 
     expect(styles).toEqual({
-      borderTopColor: '#FF0000',
-      borderRightColor: '#FF0000',
-      borderBottomColor: '#FF0000',
-      borderLeftColor: '#FF0000',
+      borderTopColor: '#FF000080',
+      borderRightColor: '#FF000080',
+      borderBottomColor: '#FF000080',
+      borderLeftColor: '#FF000080',
     });
   });
 
@@ -332,5 +332,388 @@ describe('resolve stylesheet borders', () => {
     expect(styles.borderRightWidth).toBeCloseTo(28.346 * 2, 1);
     expect(styles.borderBottomWidth).toBeCloseTo(28.346 * 3, 1);
     expect(styles.borderLeftWidth).toBeCloseTo(28.346 * 4, 1);
+  });
+
+  test('should resolve borders in rem', () => {
+    const styles = resolveStyle({
+      borderTopWidth: '1rem',
+      borderRightWidth: '2rem',
+      borderBottomWidth: '3rem',
+      borderLeftWidth: '4rem',
+    });
+
+    expect(styles.borderTopWidth).toBe(10);
+    expect(styles.borderRightWidth).toBe(20);
+    expect(styles.borderBottomWidth).toBe(30);
+    expect(styles.borderLeftWidth).toBe(40);
+  });
+
+  test('should resolve borders in pt', () => {
+    const styles = resolveStyle({
+      borderTopWidth: '10pt',
+      borderRightWidth: '20pt',
+      borderBottomWidth: '30pt',
+      borderLeftWidth: '40pt',
+    });
+
+    expect(styles.borderTopWidth).toBe(10);
+    expect(styles.borderRightWidth).toBe(20);
+    expect(styles.borderBottomWidth).toBe(30);
+    expect(styles.borderLeftWidth).toBe(40);
+  });
+
+  test('should resolve border width shorthand with string units', () => {
+    const styles = resolveStyle({ borderWidth: '2in' });
+
+    expect(styles).toEqual({
+      borderTopWidth: 144,
+      borderRightWidth: 144,
+      borderBottomWidth: 144,
+      borderLeftWidth: 144,
+    });
+  });
+
+  test('should resolve border shorthand with pt units', () => {
+    const styles = resolveStyle({ border: '10pt solid blue' });
+
+    expect(styles).toEqual({
+      borderTopStyle: 'solid',
+      borderLeftStyle: 'solid',
+      borderRightStyle: 'solid',
+      borderBottomStyle: 'solid',
+      borderTopColor: 'blue',
+      borderLeftColor: 'blue',
+      borderRightColor: 'blue',
+      borderBottomColor: 'blue',
+      borderTopWidth: 10,
+      borderLeftWidth: 10,
+      borderRightWidth: 10,
+      borderBottomWidth: 10,
+    });
+  });
+
+  test('should resolve border shorthand with rem units', () => {
+    const styles = resolveStyle({ border: '2rem dashed green' });
+
+    expect(styles).toEqual({
+      borderTopStyle: 'dashed',
+      borderLeftStyle: 'dashed',
+      borderRightStyle: 'dashed',
+      borderBottomStyle: 'dashed',
+      borderTopColor: 'green',
+      borderLeftColor: 'green',
+      borderRightColor: 'green',
+      borderBottomColor: 'green',
+      borderTopWidth: 20,
+      borderLeftWidth: 20,
+      borderRightWidth: 20,
+      borderBottomWidth: 20,
+    });
+  });
+
+  test('should resolve border shorthand with zero width', () => {
+    const styles = resolveStyle({ border: '0 solid red' });
+
+    expect(styles).toEqual({
+      borderTopStyle: 'solid',
+      borderLeftStyle: 'solid',
+      borderRightStyle: 'solid',
+      borderBottomStyle: 'solid',
+      borderTopColor: 'red',
+      borderLeftColor: 'red',
+      borderRightColor: 'red',
+      borderBottomColor: 'red',
+      borderTopWidth: 0,
+      borderLeftWidth: 0,
+      borderRightWidth: 0,
+      borderBottomWidth: 0,
+    });
+  });
+
+  test('should resolve individual border styles', () => {
+    const styles = resolveStyle({
+      borderTopStyle: 'solid',
+      borderRightStyle: 'dashed',
+      borderBottomStyle: 'dotted',
+      borderLeftStyle: 'solid',
+    });
+
+    expect(styles).toEqual({
+      borderTopStyle: 'solid',
+      borderRightStyle: 'dashed',
+      borderBottomStyle: 'dotted',
+      borderLeftStyle: 'solid',
+    });
+  });
+
+  test('should resolve individual border radius', () => {
+    const styles = resolveStyle({
+      borderTopLeftRadius: 5,
+      borderTopRightRadius: 10,
+      borderBottomRightRadius: 15,
+      borderBottomLeftRadius: 20,
+    });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 5,
+      borderTopRightRadius: 10,
+      borderBottomRightRadius: 15,
+      borderBottomLeftRadius: 20,
+    });
+  });
+
+  test('should resolve individual border radius with units', () => {
+    const styles = resolveStyle({
+      borderTopLeftRadius: '1in',
+      borderTopRightRadius: '10vw',
+      borderBottomRightRadius: '10vh',
+      borderBottomLeftRadius: '1rem',
+    });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 72,
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 40,
+      borderBottomLeftRadius: 10,
+    });
+  });
+
+  test('should resolve border radius shorthand with in units', () => {
+    const styles = resolveStyle({ borderRadius: '0.5in' });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 36,
+      borderTopRightRadius: 36,
+      borderBottomRightRadius: 36,
+      borderBottomLeftRadius: 36,
+    });
+  });
+
+  test('should resolve border radius shorthand with rem units', () => {
+    const styles = resolveStyle({ borderRadius: '2rem' });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 20,
+      borderBottomLeftRadius: 20,
+    });
+  });
+
+  test('should resolve border radius shorthand with vw units', () => {
+    const styles = resolveStyle({ borderRadius: '5vw' });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 10,
+      borderTopRightRadius: 10,
+      borderBottomRightRadius: 10,
+      borderBottomLeftRadius: 10,
+    });
+  });
+
+  test('should resolve border radius shorthand with percent value', () => {
+    const styles = resolveStyle({ borderRadius: '50%' });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: '50%',
+      borderTopRightRadius: '50%',
+      borderBottomRightRadius: '50%',
+      borderBottomLeftRadius: '50%',
+    });
+  });
+
+  test('should resolve zero border radius shorthand', () => {
+    const styles = resolveStyle({ borderRadius: 0 });
+
+    expect(styles).toEqual({
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 0,
+      borderBottomRightRadius: 0,
+      borderBottomLeftRadius: 0,
+    });
+  });
+
+  test('should resolve border shorthand with multiple whitespaces', () => {
+    const styles = resolveStyle({ border: '2px   solid   blue' });
+
+    expect(styles).toEqual({
+      borderTopStyle: 'solid',
+      borderLeftStyle: 'solid',
+      borderRightStyle: 'solid',
+      borderBottomStyle: 'solid',
+      borderTopColor: 'blue',
+      borderLeftColor: 'blue',
+      borderRightColor: 'blue',
+      borderBottomColor: 'blue',
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderBottomWidth: 2,
+    });
+  });
+
+  test('should resolve border shorthand in any order', () => {
+    const expected = {
+      borderTopStyle: 'dashed',
+      borderLeftStyle: 'dashed',
+      borderRightStyle: 'dashed',
+      borderBottomStyle: 'dashed',
+      borderTopColor: 'red',
+      borderLeftColor: 'red',
+      borderRightColor: 'red',
+      borderBottomColor: 'red',
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderBottomWidth: 2,
+    };
+
+    expect(resolveStyle({ border: 'dashed 2px red' })).toEqual(expected);
+    expect(resolveStyle({ border: 'red dashed 2px' })).toEqual(expected);
+    expect(resolveStyle({ border: '2px red dashed' })).toEqual(expected);
+  });
+
+  test('should resolve border side shorthand in any order', () => {
+    const styles = resolveStyle({ borderTop: '1px rgb(255, 0, 0) dotted' });
+
+    expect(styles).toEqual({
+      borderTopWidth: 1,
+      borderTopStyle: 'dotted',
+      borderTopColor: '#FF0000',
+    });
+  });
+
+  test('should resolve border shorthand with omitted parts', () => {
+    expect(resolveStyle({ border: '1px solid' })).toEqual({
+      borderTopStyle: 'solid',
+      borderLeftStyle: 'solid',
+      borderRightStyle: 'solid',
+      borderBottomStyle: 'solid',
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+    });
+
+    expect(resolveStyle({ borderLeft: 'dashed blue' })).toEqual({
+      borderLeftStyle: 'dashed',
+      borderLeftColor: 'blue',
+    });
+  });
+
+  test('should resolve numeric border shorthand as width', () => {
+    expect(resolveStyle({ border: 2 })).toEqual({
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+      borderRightWidth: 2,
+      borderBottomWidth: 2,
+    });
+
+    expect(resolveStyle({ borderBottom: 2 })).toEqual({
+      borderBottomWidth: 2,
+    });
+  });
+
+  test('should keep border color regardless of side shorthand order', () => {
+    const expected = {
+      borderTopColor: '#15803d',
+      borderRightColor: '#15803d',
+      borderBottomColor: '#15803d',
+      borderLeftColor: '#15803d',
+      borderBottomWidth: 2,
+    };
+
+    expect(resolveStyle({ borderColor: '#15803d', borderBottom: 2 })).toEqual(
+      expected,
+    );
+    expect(resolveStyle({ borderBottom: 2, borderColor: '#15803d' })).toEqual(
+      expected,
+    );
+  });
+
+  test('should resolve border none as zero width', () => {
+    expect(resolveStyle({ border: 'none' })).toEqual({
+      borderTopWidth: 0,
+      borderLeftWidth: 0,
+      borderRightWidth: 0,
+      borderBottomWidth: 0,
+    });
+
+    expect(resolveStyle({ borderTop: 'none' })).toEqual({
+      borderTopWidth: 0,
+    });
+  });
+
+  test('should resolve any CSS border style keyword in shorthand', () => {
+    expect(resolveStyle({ borderTop: '1px DASHED red' })).toEqual({
+      borderTopWidth: 1,
+      borderTopStyle: 'dashed',
+      borderTopColor: 'red',
+    });
+
+    // Unsupported styles render as solid
+    expect(resolveStyle({ borderTop: 'double 1px red' })).toEqual({
+      borderTopWidth: 1,
+      borderTopStyle: 'solid',
+      borderTopColor: 'red',
+    });
+
+    expect(resolveStyle({ borderTop: 'red groove' })).toEqual({
+      borderTopStyle: 'solid',
+      borderTopColor: 'red',
+    });
+  });
+
+  test('should resolve none and hidden styles in shorthand as zero width', () => {
+    expect(resolveStyle({ borderTop: '1px none' })).toEqual({
+      borderTopWidth: 0,
+    });
+
+    expect(resolveStyle({ borderTop: 'NONE' })).toEqual({
+      borderTopWidth: 0,
+    });
+
+    expect(resolveStyle({ borderTop: 'hidden red' })).toEqual({
+      borderTopWidth: 0,
+      borderTopColor: 'red',
+    });
+  });
+
+  test('should resolve full border shorthand passed to a single-value border prop', () => {
+    const expected = {
+      borderTopStyle: 'solid',
+      borderLeftStyle: 'solid',
+      borderRightStyle: 'solid',
+      borderBottomStyle: 'solid',
+      borderTopColor: 'red',
+      borderLeftColor: 'red',
+      borderRightColor: 'red',
+      borderBottomColor: 'red',
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+    };
+
+    expect(resolveStyle({ borderWidth: '1px solid red' })).toEqual(expected);
+    expect(resolveStyle({ borderColor: '1px solid red' })).toEqual(expected);
+  });
+
+  test('should resolve border shorthand with leading-dot width', () => {
+    expect(resolveStyle({ borderTop: 'solid .5pt red' })).toEqual({
+      borderTopWidth: 0.5,
+      borderTopStyle: 'solid',
+      borderTopColor: 'red',
+    });
+  });
+
+  test('should leave border shorthand with repeated parts unresolved', () => {
+    expect(resolveStyle({ border: '1px 2px solid' })).toEqual({
+      border: '1px 2px solid',
+    });
+
+    expect(resolveStyle({ borderTop: 'solid dashed red' })).toEqual({
+      borderTop: 'solid dashed red',
+    });
   });
 });

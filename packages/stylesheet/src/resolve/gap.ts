@@ -1,19 +1,24 @@
+import { Container, GapSafeStyle, Style, StyleKey } from '../types';
 import transformUnit from '../utils/units';
 import { processUnitValue } from './utils';
 
-const processGapShorthand = (key, value, container) => {
-  const match = `${value}`.split(' ');
+const processGapShorthand = <K extends StyleKey>(
+  _key: K,
+  value: Style[K],
+  container: Container,
+): GapSafeStyle => {
+  const parts = `${value}`.split(' ');
 
-  const rowGap = transformUnit(container, match?.[0] || value);
-  const columnGap = transformUnit(container, match?.[1] || value);
+  const rowGap = transformUnit(container, parts[0]);
+  const columnGap = transformUnit(container, parts[1] || parts[0]);
 
   return { rowGap, columnGap };
 };
 
 const handlers = {
-  gap: processGapShorthand,
-  columnGap: processUnitValue,
-  rowGap: processUnitValue,
+  gap: processGapShorthand<'gap'>,
+  columnGap: processUnitValue<'columnGap'>,
+  rowGap: processUnitValue<'rowGap'>,
 };
 
 export default handlers;

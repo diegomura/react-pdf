@@ -10,10 +10,10 @@
     "moduleResolution": "Node",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "strict": false,
+    "strict": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["vitest/globals"],
   },
-  "include": ["src", "globals.d.ts"],
+  "include": ["src", "**/*.d.ts"],
 }

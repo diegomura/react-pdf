@@ -9,17 +9,17 @@
   "repository": "git@github.com:diegomura/react-pdf.git",
   "workspaces": [
     "packages/*",
-    "packages/examples/*",
-    "e2e/*"
+    "apps/examples"
   ],
   "scripts": {
     "prepare": "husky",
     "build": "lerna run build",
     "watch": "lerna run watch --parallel",
+    "typecheck": "lerna run typecheck --parallel",
     "prepublish": "lerna run build",
     "lint": "eslint packages",
     "test": "vitest",
-    "dev": "lerna run dev --scope @react-pdf/examples --",
+    "dev": "yarn workspace @react-pdf/examples dev",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "changeset publish"
@@ -29,11 +29,13 @@
     "@babel/core": "^7.20.7",
     "@babel/plugin-proposal-class-properties": "^7.18.6",
     "@babel/plugin-proposal-optional-chaining": "^7.20.7",
+    "@babel/plugin-transform-nullish-coalescing-operator": "^7.26.6",
     "@babel/plugin-transform-runtime": "^7.19.6",
     "@babel/preset-env": "^7.20.2",
     "@babel/preset-react": "^7.18.6",
     "@changesets/changelog-github": "^0.4.8",
-    "@changesets/cli": "^2.26.0",
+    "@changesets/cli": "^2.31.1",
+    "@napi-rs/canvas": "^0.1.97",
     "@rollup/plugin-alias": "^5.1.0",
     "@rollup/plugin-babel": "^6.0.0",
     "@rollup/plugin-commonjs": "^25.0.0",
@@ -49,7 +51,6 @@
     "@vitejs/plugin-react": "^4.2.1",
     "@vitest/eslint-plugin": "^1.1.27",
     "babel-plugin-add-module-exports": "^1.0.0",
-    "canvas": "^2.11.2",
     "chalk": "^2.4.2",
     "eslint": "^9.20.0",
     "eslint-config-prettier": "^10.0.1",
@@ -61,16 +62,18 @@
     "jsdom": "^23.2.0",
     "lerna": "^8.0.2",
     "lint-staged": "^10.5.4",
-    "pdfjs-dist": "3.2.146",
+    "pdfjs-dist": "^5.6.205",
     "prettier": "^3.2.0",
     "react": "^18.2.0",
     "react-16": "npm:react@^16.8.0",
     "react-17": "npm:react@^17.0.0",
     "react-19": "npm:react@19.0.0-rc-66855b96-20241106",
+    "react-19-2": "npm:react@^19.2.0",
     "react-dom": "^18.2.0",
     "react-dom-16": "npm:react-dom@^16.8.0",
     "react-dom-17": "npm:react-dom@^17.0.0",
     "react-dom-19": "npm:react-dom@19.0.0-rc-66855b96-20241106",
+    "react-dom-19-2": "npm:react-dom@^19.2.0",
     "rimraf": "^2.6.3",
     "rollup": "^4.34.6",
     "rollup-plugin-copy": "^3.5.0",
@@ -84,7 +87,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "yarn lint",
+      "eslint --no-warn-ignored",
       "prettier --write"
     ]
   },
@@ -93,5 +96,6 @@
     "url": "https://opencollective.com/react-pdf",
     "logo": "https://opencollective.com/opencollective/logo.txt"
   },
-  "packageManager": "yarn@1.22.19"
+  "packageManager": "yarn@1.22.19",
+  "dependencies": {}
 }

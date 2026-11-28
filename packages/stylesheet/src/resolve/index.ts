@@ -7,6 +7,7 @@ import layoutHandlers from './layout';
 import marginHandlers from './margins';
 import paddingHandlers from './paddings';
 import positioningHandlers from './positioning';
+import shapeOutsideHandlers from './shapeOutside';
 import textHandlers from './text';
 import transformHandlers from './transform';
 import svgHandlers from './svg';
@@ -19,7 +20,7 @@ type Handler = (
   style: Style,
 ) => SafeStyle;
 
-const shorthands = {
+const shorthands: Partial<Record<StyleKey, Handler>> = {
   ...borderHandlers,
   ...colorHandlers,
   ...dimensionHandlers,
@@ -29,16 +30,17 @@ const shorthands = {
   ...marginHandlers,
   ...paddingHandlers,
   ...positioningHandlers,
+  ...shapeOutsideHandlers,
   ...textHandlers,
   ...transformHandlers,
   ...svgHandlers,
-} as Record<StyleKey, Handler>;
+};
 
 /**
- * Expand the shorthand properties.
+ * Expand shorthand properties and resolve units/values.
  *
- * @param style - Style object
- * @returns Expanded style object
+ * @param container - Container dimensions for unit resolution
+ * @returns Function that resolves a style object
  */
 const resolve =
   (container: Container) =>
@@ -56,14 +58,8 @@ const resolve =
       }
 
       const resolved = shorthands[key](key, value, container, style);
-      const keys = Object.keys(resolved);
 
-      for (let j = 0; j < keys.length; j += 1) {
-        const propName = keys[j];
-        const propValue = resolved[propName];
-
-        resolvedStyle[propName] = propValue;
-      }
+      Object.assign(resolvedStyle, resolved);
     }
 
     return resolvedStyle;

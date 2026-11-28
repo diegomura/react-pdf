@@ -20,11 +20,8 @@ const ignoreConfig = {
     '**/dist',
     '**/lib',
     '**/node_modules',
-    '**/packages/pdfkit/**',
-    '**/packages/png-js/**',
-    '**/packages/svgkit/**',
     '**/packages/yoga/**',
-    '**/packages/examples/**',
+    '**/apps/**',
   ],
 };
 

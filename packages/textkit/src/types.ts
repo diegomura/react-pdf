@@ -1,3 +1,9 @@
+import type { Glyph as FontkitGlyph } from 'fontkit';
+import type {
+  Font,
+  HyphenatedPart,
+  HyphenationCallback,
+} from '@react-pdf/font';
 import { Factor as JustificationFactor } from './engines/justification/types';
 
 export type Coordinate = {
@@ -12,71 +18,56 @@ export type Rect = {
   height: number;
 };
 
+export type ExclusionRect = Rect & {
+  type?: 'rect';
+  extend?: 'left' | 'right';
+};
+
+export type ExclusionEllipse = {
+  type: 'ellipse';
+  extend?: 'left' | 'right';
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+};
+
+export type ExclusionPolygon = {
+  type: 'polygon';
+  extend?: 'left' | 'right';
+  points: Coordinate[];
+};
+
+export type ExclusionShape =
+  | ExclusionRect
+  | ExclusionEllipse
+  | ExclusionPolygon;
+
 export type Container = Rect & {
   truncateMode?: 'ellipsis';
   maxLines?: number;
-  excludeRects?: Rect[];
+  exclusions?: ExclusionShape[];
 };
 
-export type Glyph = {
-  id: number;
-  advanceWidth: number;
-  codePoints: number[];
-  isMark?: boolean;
-  isLigature?: boolean;
-};
+export type Glyph = FontkitGlyph;
 
 export type Position = {
   xAdvance: number;
   yAdvance: number;
   xOffset: number;
   yOffset: number;
+  // TODO: remove?
+  advanceWidth?: number;
 };
 
 export type Attachment = {
   x?: number;
   y?: number;
-  width?: number;
-  height?: number;
-};
-
-export type BBox = {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
   width: number;
   height: number;
-};
-
-export type GlyphRun = {
-  glyphs: Glyph[];
-  positions: Position[];
-  stringIndices: number[];
-  script: string;
-  language: string;
-  direction: string;
-  features: object;
-  advanceWidth: number;
-  advanceHeight: number;
-  bbox: BBox;
-};
-
-export type Font = {
-  ascent?: number;
-  descent?: number;
-  height?: number;
-  unitsPerEm?: number;
-  lineGap?: number;
-  encode?: (string: string) => number[];
-  glyphForCodePoint?: (codePoint: number) => Glyph;
-  layout?: (
-    string: string,
-    userFeatures?: unknown,
-    script?: unknown,
-    language?: unknown,
-    direction?: 'rtl' | 'ltr',
-  ) => GlyphRun;
+  xOffset?: number;
+  yOffset?: number;
+  image: Buffer;
 };
 
 export type Attributes = {
@@ -89,9 +80,9 @@ export type Attributes = {
   characterSpacing?: number;
   color?: string;
   direction?: 'rtl' | 'ltr';
-  features?: unknown[];
+  features?: string[] | Record<string, boolean>;
   fill?: boolean;
-  font?: Font;
+  font?: Font[];
   fontSize?: number;
   hangingPunctuation?: boolean;
   hyphenationFactor?: number;
@@ -99,7 +90,7 @@ export type Attributes = {
   justificationFactor?: number;
   lineHeight?: number;
   lineSpacing?: number;
-  link?: unknown;
+  link?: string;
   margin?: number;
   marginLeft?: number;
   marginRight?: number;
@@ -126,9 +117,17 @@ export type Run = {
   start: number;
   end: number;
   attributes: Attributes;
+  /** Maps each string codepoint index to its corresponding glyph index */
+  stringIndices?: number[];
+  /** Maps each glyph index to its corresponding string codepoint index */
   glyphIndices?: number[];
   glyphs?: Glyph[];
   positions?: Position[];
+  xAdvance?: number;
+
+  // TODO: Remove these properties
+  height?: number;
+  descent?: number;
 };
 
 export type DecorationLine = {
@@ -140,7 +139,7 @@ export type DecorationLine = {
 
 export type AttributedString = {
   string: string;
-  syllables?: string[];
+  syllables?: HyphenatedPart[];
   runs: Run[];
   box?: Rect;
   decorationLines?: DecorationLine[];
@@ -148,6 +147,8 @@ export type AttributedString = {
   // TODO: Remove these properties
   overflowLeft?: number;
   overflowRight?: number;
+  xAdvance?: number;
+  ascent?: number;
 };
 
 export type Fragment = {
@@ -158,7 +159,7 @@ export type Fragment = {
 export type Paragraph = AttributedString[];
 
 export type LayoutOptions = {
-  hyphenationCallback?: (word: string) => string[];
+  hyphenationCallback?: HyphenationCallback;
   tolerance?: number;
   hyphenationPenalty?: number;
   expandCharFactor?: JustificationFactor;
@@ -166,3 +167,10 @@ export type LayoutOptions = {
   expandWhitespaceFactor?: JustificationFactor;
   shrinkWhitespaceFactor?: JustificationFactor;
 };
+
+export type {
+  Font,
+  HyphenatedPart,
+  HyphenatedWord,
+  HyphenationCallback,
+} from '@react-pdf/font';

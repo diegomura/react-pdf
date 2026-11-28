@@ -15,16 +15,21 @@ const renderCheckbox = (
   const fieldSetOptions = options.fieldSets?.at(0);
 
   if (!ctx._root.data.AcroForm) {
-    ctx.initForm();
+    ctx.initForm({ embedFonts: true });
   }
 
-  const { AP, AS, ...fieldOptions } = parseCheckboxOptions(
+  const { AP, AS, V, DV, ...fieldOptions } = parseCheckboxOptions(
     ctx,
     node,
     fieldSetOptions,
   );
 
-  addFormAnnotation(ctx, name, 'checkbox', node.box, fieldOptions, { AP, AS });
+  addFormAnnotation(ctx, name, 'checkbox', node.box, fieldOptions, {
+    AP,
+    AS,
+    V,
+    DV,
+  });
 };
 
 export default renderCheckbox;

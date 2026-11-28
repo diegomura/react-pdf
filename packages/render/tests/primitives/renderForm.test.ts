@@ -61,6 +61,37 @@ describe('primitive renderTextInput', () => {
     });
   });
 
+  test('should embed complete fonts in the form', () => {
+    const ctx = createCTX();
+    ctx._root = { data: {} };
+    const box = { top: 0, left: 0, width: 100, height: 20 };
+    const node = {
+      type: P.TextInput,
+      style: {},
+      box,
+      props: { name: 'example' },
+    } as unknown as SafeTextInputNode;
+
+    renderTextInput(ctx, node, { fieldSets: [], imageCache: new Map() });
+
+    expect(ctx.initForm).toHaveBeenCalledWith({ embedFonts: true });
+  });
+
+  test('should fall back to style fontSize', () => {
+    const ctx = createCTX();
+    const box = { top: 0, left: 0, width: 100, height: 20 };
+    const node = {
+      type: P.TextInput,
+      style: { fontSize: 9.5 },
+      box,
+      props: { name: 'example' },
+    } as unknown as SafeTextInputNode;
+
+    renderTextInput(ctx, node, { fieldSets: [], imageCache: new Map() });
+
+    expect(ctx._fieldDict.mock.calls[0][2]).toMatchObject({ fontSize: 9.5 });
+  });
+
   test('should omit MaxLen when maxLength is not set', () => {
     const ctx = createCTX();
     const box = { top: 0, left: 0, width: 100, height: 20 };
@@ -103,5 +134,31 @@ describe('primitive renderCheckbox', () => {
     expect(data).toMatchObject({ Subtype: 'Widget', F: 4, AS: 'Yes' });
     expect(data.AP.N).toHaveProperty('Yes');
     expect(data.AP.N).toHaveProperty('Off');
+  });
+
+  test('should write V and DV as names instead of literal strings', () => {
+    const ctx = createCTX();
+    ctx._acroform = { fonts: {} };
+    ctx.ref = vi.fn(() => ({
+      write: vi.fn(),
+      end: vi.fn(),
+    }));
+
+    const box = { top: 0, left: 0, width: 20, height: 20 };
+    const node = {
+      type: P.Checkbox,
+      style: {},
+      box,
+      props: { name: 'example', checked: true },
+    } as unknown as SafeCheckboxNode;
+
+    renderCheckbox(ctx, node, { fieldSets: [], imageCache: new Map() });
+
+    // pdfkit turns value/defaultValue into string objects, so V came out as (/Yes)
+    expect(ctx._fieldDict.mock.calls[0][2]).not.toHaveProperty('value');
+    expect(ctx._fieldDict.mock.calls[0][2]).not.toHaveProperty('defaultValue');
+
+    const { data } = ctx.page.annotations.at(-1);
+    expect(data).toMatchObject({ V: 'Yes', DV: 'Yes', AS: 'Yes' });
   });
 });

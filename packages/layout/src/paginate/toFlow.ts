@@ -171,7 +171,10 @@ type NodeKind = 'lazy' | 'leaf' | 'container';
 
 // Order matters: dynamic wins over leaf, leaf over container.
 const kindOf = (node: SafeNode, children: SafeNode[]): NodeKind => {
-  if (hasDynamic(node) && (isDynamic(node) || isRow(node) || !getWrap(node))) {
+  if (
+    hasDynamic(node) &&
+    (isDynamic(node) || isText(node) || isRow(node) || !getWrap(node))
+  ) {
     return 'lazy';
   }
 

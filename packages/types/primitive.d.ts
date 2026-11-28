@@ -27,6 +27,7 @@ export enum Primitive {
   Polyline = 'POLYLINE',
   ClipPath = 'CLIP_PATH',
   TextInstance = 'TEXT_INSTANCE',
+  Fragment = 'FRAGMENT',
   LinearGradient = 'LINEAR_GRADIENT',
   RadialGradient = 'RADIAL_GRADIENT',
   Marker = 'MARKER',

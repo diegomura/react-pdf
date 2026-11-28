@@ -1,6 +1,7 @@
 import { SafeCheckboxNode } from '@react-pdf/layout';
 import { Context, RenderOptions } from '../types';
 import { parseCheckboxOptions } from '../utils/parseFormOptions';
+import addFormAnnotation from '../utils/addFormAnnotation';
 
 const renderCheckbox = (
   ctx: Context,
@@ -9,24 +10,26 @@ const renderCheckbox = (
 ) => {
   if (!node.box) return;
 
-  const { top, left, width, height } = node.box;
-
   // Element's name
   const name = node.props?.name || '';
   const fieldSetOptions = options.fieldSets?.at(0);
 
   if (!ctx._root.data.AcroForm) {
-    ctx.initForm();
+    ctx.initForm({ embedFonts: true });
   }
 
-  ctx.formCheckbox(
-    name,
-    left,
-    top,
-    width,
-    height,
-    parseCheckboxOptions(ctx, node, fieldSetOptions),
+  const { AP, AS, V, DV, ...fieldOptions } = parseCheckboxOptions(
+    ctx,
+    node,
+    fieldSetOptions,
   );
+
+  addFormAnnotation(ctx, name, 'checkbox', node.box, fieldOptions, {
+    AP,
+    AS,
+    V,
+    DV,
+  });
 };
 
 export default renderCheckbox;

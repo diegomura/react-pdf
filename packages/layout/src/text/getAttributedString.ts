@@ -4,6 +4,7 @@ import FontStore from '@react-pdf/font';
 
 import { embedEmojis } from './emoji';
 import ignoreChars from './ignoreChars';
+import synthesizeScripts from './synthesizeScripts';
 import transformText from './transformText';
 import {
   SafeNode,
@@ -13,7 +14,7 @@ import {
   SafeTspanNode,
 } from '../types';
 
-const PREPROCESSORS = [ignoreChars, embedEmojis];
+const PREPROCESSORS = [ignoreChars, embedEmojis, synthesizeScripts];
 
 const isImage = (node: SafeNode): node is SafeImageNode =>
   node.type === P.Image;
@@ -50,6 +51,7 @@ const getFragments = (
     fontWeight,
     fontStyle,
     fontSize = 18,
+    fontFeatureSettings,
     textAlign,
     lineHeight,
     textDecoration,
@@ -103,6 +105,7 @@ const getFragments = (
     // @ts-expect-error allow this props access
     link: parentLink || instance.props?.src || instance.props?.href,
     align: textAlign || (direction === 'rtl' ? 'right' : 'left'),
+    features: fontFeatureSettings,
   };
 
   for (let i = 0; i < instance.children.length; i += 1) {

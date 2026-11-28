@@ -2,6 +2,7 @@ import * as P from '@react-pdf/primitives';
 import { castArray, omit } from '@react-pdf/fns';
 
 import isDynamic from './isDynamic';
+import hasDynamic from './hasDynamic';
 import { DynamicPageProps, SafeNode } from '../types';
 
 // Call render props recursively, splicing their output in as children. The
@@ -13,6 +14,16 @@ const renderDynamic = (props: DynamicPageProps, node: SafeNode): SafeNode => {
     const children = (node.children || []).map((child) =>
       renderDynamic(props, child),
     );
+
+    // A text holding dynamic texts was measured before they rendered
+    if (node.type === P.Text && hasDynamic(node)) {
+      return {
+        ...node,
+        box: { ...node.box, height: 0 },
+        lines: null,
+        children,
+      } as SafeNode;
+    }
 
     return { ...node, children } as SafeNode;
   }

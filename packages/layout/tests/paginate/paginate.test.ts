@@ -38,6 +38,31 @@ const text = (value: string, style = {}): any => ({
   children: [{ type: 'TEXT_INSTANCE', value }],
 });
 
+const nestedDynamicText = (
+  value: string,
+  render,
+  props = {},
+  style = {},
+): any => ({
+  type: 'TEXT',
+  props,
+  style,
+  children: [
+    { type: 'TEXT_INSTANCE', value },
+    {
+      type: 'TEXT',
+      props: {
+        render: (props) => [{ type: 'TEXT_INSTANCE', value: render(props) }],
+      },
+      style: {},
+      children: [],
+    },
+  ],
+});
+
+const textOf = (node: SafeNode) =>
+  ((node as any).lines || []).map((line) => line.string).join('');
+
 const dynamicView = (render, style = {}): any => ({
   type: 'VIEW',
   props: { render },
@@ -369,6 +394,47 @@ describe('paginate', () => {
         const footer = (page.children as SafeNode[])[0];
         expect(footer.box?.top).toBe(70);
       });
+    });
+
+    test('render prop on a text nested in a text is laid out', async () => {
+      const pages = await run({ width: 200, height: 200 }, [
+        nestedDynamicText('before ', () => 'NESTED'),
+      ]);
+
+      expect(textOf(pages[0].children![0])).toBe('before NESTED');
+    });
+
+    test('fixed text with a nested render prop updates on every page', async () => {
+      const header = nestedDynamicText(
+        'Page ',
+        ({ pageNumber, totalPages }) => `${pageNumber}/${totalPages}`,
+        { fixed: true },
+      );
+
+      const pages = await run({ width: 200, height: 100 }, [
+        header,
+        view({ height: 70 }),
+        view({ height: 70 }),
+      ]);
+
+      expect(pages).toHaveLength(2);
+      expect(pages.map((page) => textOf(page.children![0]))).toEqual([
+        'Page 1/2',
+        'Page 2/2',
+      ]);
+    });
+
+    test('text with a nested render prop still splits across pages', async () => {
+      const long = 'word '.repeat(60);
+      const pages = await run({ width: 100, height: 100 }, [
+        nestedDynamicText(long, () => 'END', {}, { fontSize: 10 }),
+      ]);
+
+      expect(pages.length).toBeGreaterThan(1);
+
+      const content = pages.map((page) => textOf(page.children![0])).join('');
+
+      expect(content.replace(/\s+/g, ' ').trim()).toBe(`${long.trim()} END`);
     });
 
     // A page that refuses to wrap is paginated like any other, with no ceiling,

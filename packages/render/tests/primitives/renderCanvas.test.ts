@@ -95,4 +95,21 @@ describe('primitive renderCanvas', () => {
     ]);
     expect(ctx.fill).toHaveBeenCalledWith(gradient);
   });
+
+  test('should expose closePath and transform', () => {
+    const ctx = createCTX();
+    ctx.transform = vi.fn().mockReturnValue(ctx);
+
+    const box = { top: 20, left: 40, width: 140, height: 200 };
+    const paint = (p) => {
+      p.moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).closePath();
+      p.transform(1, 0, 0, 1, 5, 5);
+    };
+    const node = { type: P.Canvas, box, props: { paint } } as SafeCanvasNode;
+
+    renderCanvas(ctx, node);
+
+    expect(ctx.closePath).toHaveBeenCalledTimes(1);
+    expect(ctx.transform).toHaveBeenCalledWith(1, 0, 0, 1, 5, 5);
+  });
 });

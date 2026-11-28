@@ -36,6 +36,8 @@ const availableMethods = [
   'quadraticCurveTo',
   'linearGradient',
   'radialGradient',
+  'closePath',
+  'transform',
 ];
 
 // Gradients are returned so stops can be added before passing them to fill

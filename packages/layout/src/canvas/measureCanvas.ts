@@ -70,6 +70,7 @@ const measureCtx = () => {
   ctx.scale = nil;
   ctx.rotate = nil;
   ctx.translate = nil;
+  ctx.transform = nil;
 
   // These don't change dimensions
   ctx.dash = nil;
@@ -91,6 +92,7 @@ const measureCtx = () => {
   ctx.linearGradient = nil;
   ctx.radialGradient = nil;
   ctx.stop = nil;
+  ctx.closePath = nil;
 
   ctx.getWidth = () => getMax(points.map((p) => p[0]));
   ctx.getHeight = () => getMax(points.map((p) => p[1]));

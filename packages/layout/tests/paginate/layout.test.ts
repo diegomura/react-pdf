@@ -318,6 +318,41 @@ describe('template pages', () => {
     expect(heights5(pages[0])).not.toContain(10); // round-1 chrome replaced
     expect(heights5(pages[1])).toContain(20);
   });
+
+  test('chrome svgs are pre-processed on every page', async () => {
+    const mark = (): any => ({
+      type: 'SVG',
+      props: { viewBox: '0 0 200 100' },
+      style: { width: 50 },
+      children: [
+        { type: 'RECT', props: { x: '50%', width: '20', height: '10' } },
+      ],
+    });
+
+    const branded = (_: any, children: any[]) => [mark(), ...children];
+
+    const pages = await run(
+      { width: 100, height: 100 },
+      [instance({ height: 60 }), instance({ height: 60 })],
+      { layout: branded },
+    );
+
+    expect(pages).toHaveLength(2);
+
+    pages.forEach((page) => {
+      const svg = page.children![0] as any;
+
+      expect(svg.props.viewBox).toEqual({
+        minX: 0,
+        minY: 0,
+        maxX: 200,
+        maxY: 100,
+      });
+      // measured from the viewBox ratio, so the region below is 75 tall
+      expect(svg.box.height).toBe(25);
+      expect(svg.children[0].props).toMatchObject({ x: 100, width: 20 });
+    });
+  });
 });
 
 describe('in-flow fixed', () => {

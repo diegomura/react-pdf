@@ -594,4 +594,53 @@ describe('pagination step', () => {
     expect(content).toBe('before NESTED');
     expect(text.box.height).toBeGreaterThan(0);
   });
+
+  test('should pre-process svgs returned by a render prop', async () => {
+    const yoga = await loadYoga();
+
+    const layout = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 100, height: 200 },
+          children: [
+            {
+              type: 'VIEW',
+              style: {},
+              props: {
+                render: () => ({
+                  type: 'SVG',
+                  props: { viewBox: '0 0 200 100' },
+                  style: { width: 50 },
+                  children: [
+                    {
+                      type: 'RECT',
+                      props: { x: '50%', width: '20', height: '10' },
+                    },
+                  ],
+                }),
+              },
+              children: [],
+            },
+          ],
+        },
+      ],
+    } as any);
+
+    const svg = layout.children[0].children![0].children![0] as any;
+
+    expect(svg.props.viewBox).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: 200,
+      maxY: 100,
+    });
+    // measured from the viewBox ratio
+    expect(svg.box.height).toBe(25);
+    expect(svg.children[0].props).toMatchObject({ x: 100, width: 20 });
+  });
 });

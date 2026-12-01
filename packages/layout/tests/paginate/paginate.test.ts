@@ -329,6 +329,37 @@ describe('paginate', () => {
       expect(tops(pages[1])).toEqual([[0, 40]]);
     });
 
+    test('svgs in render output are pre-processed', async () => {
+      const pages = await run({ width: 100, height: 200 }, [
+        dynamicView(() => [
+          {
+            type: 'SVG',
+            props: { viewBox: '0 0 200 100' },
+            style: { width: 50 },
+            children: [
+              { type: 'RECT', props: { x: '50%', width: '20', height: '10' } },
+            ],
+          },
+        ]),
+        view({ height: 30 }),
+      ]);
+
+      const svg = (pages[0].children![0] as any).children[0];
+
+      expect(svg.props.viewBox).toEqual({
+        minX: 0,
+        minY: 0,
+        maxX: 200,
+        maxY: 100,
+      });
+      expect(svg.children[0].props).toMatchObject({ x: 100, width: 20 });
+      // measured from the viewBox ratio, and the sibling sits right below
+      expect(tops(pages[0])).toEqual([
+        [0, 25],
+        [25, 30],
+      ]);
+    });
+
     test('unsplittable dynamic content re-materializes where it lands', async () => {
       const seen: number[] = [];
       const pages = await run({ width: 100, height: 100 }, [

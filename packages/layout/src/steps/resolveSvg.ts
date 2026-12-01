@@ -460,4 +460,24 @@ const resolveSvg = (node: SafeNode, fontStore: FontStore) => {
   return Object.assign({}, root, { children });
 };
 
+/**
+ * Pre-process the SVG nodes a page gained after the first pass: the output of
+ * render props and page layouts. Those have no box yet. The ones that do went
+ * through the first pass and are left alone, since resolving twice is not safe.
+ *
+ * @param node - Page node
+ * @param fontStore - Font store
+ * @returns Page node
+ */
+export const resolvePageSvg = (node: SafeNode, fontStore: FontStore) => {
+  if (isSvg(node)) return node.box ? node : resolveSvg(node, fontStore);
+
+  if (!node.children) return node;
+
+  const resolveChild = (child) => resolvePageSvg(child, fontStore);
+  const children = node.children.map(resolveChild);
+
+  return Object.assign({}, node, { children });
+};
+
 export default resolveSvg;

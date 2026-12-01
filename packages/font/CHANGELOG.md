@@ -1,5 +1,18 @@
 # @react-pdf/font
 
+## 4.3.0
+
+### Minor Changes
+
+- [#3463](https://github.com/diegomura/react-pdf/pull/3463) [`90a31bd2acf34f12a29630ba679295110a4404cc`](https://github.com/diegomura/react-pdf/commit/90a31bd2acf34f12a29630ba679295110a4404cc) Thanks [@stephenjudkins](https://github.com/stephenjudkins)! - Allow registering fonts from raw bytes (`Uint8Array`, `Buffer` or `ArrayBuffer`) and `blob:` URLs
+
+### Patch Changes
+
+- [#3673](https://github.com/diegomura/react-pdf/pull/3673) [`f6d4ea7295d9a5f3a7131041aa93a394cd259b4b`](https://github.com/diegomura/react-pdf/commit/f6d4ea7295d9a5f3a7131041aa93a394cd259b4b) Thanks [@diegomura](https://github.com/diegomura)! - fix: render Unicode superscript and subscript characters (U+2070 to U+209F) the font lacks as smaller raised or lowered base characters, and stop standard fonts from drawing unrelated characters for code points outside their encoding
+
+- Updated dependencies [[`1b0edcfee1de76dffa866295fb967bb46a37f70e`](https://github.com/diegomura/react-pdf/commit/1b0edcfee1de76dffa866295fb967bb46a37f70e)]:
+  - @react-pdf/types@2.15.1
+
 ## 4.2.0
 
 ### Minor Changes

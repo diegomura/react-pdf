@@ -1,5 +1,15 @@
 # @react-pdf/types
 
+## 2.15.1
+
+### Patch Changes
+
+- [#3411](https://github.com/diegomura/react-pdf/pull/3411) [`1b0edcfee1de76dffa866295fb967bb46a37f70e`](https://github.com/diegomura/react-pdf/commit/1b0edcfee1de76dffa866295fb967bb46a37f70e) Thanks [@benasher44](https://github.com/benasher44)! - fix: inline Primitive enum values so the types work with isolatedModules
+
+- Updated dependencies [[`b79b312d015382b6331c8f79c0df0e6e7c72c0b7`](https://github.com/diegomura/react-pdf/commit/b79b312d015382b6331c8f79c0df0e6e7c72c0b7), [`90a31bd2acf34f12a29630ba679295110a4404cc`](https://github.com/diegomura/react-pdf/commit/90a31bd2acf34f12a29630ba679295110a4404cc), [`f6d4ea7295d9a5f3a7131041aa93a394cd259b4b`](https://github.com/diegomura/react-pdf/commit/f6d4ea7295d9a5f3a7131041aa93a394cd259b4b)]:
+  - @react-pdf/stylesheet@6.3.5
+  - @react-pdf/font@4.3.0
+
 ## 2.15.0
 
 ### Minor Changes

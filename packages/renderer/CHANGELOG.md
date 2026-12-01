@@ -1,5 +1,16 @@
 # @react-pdf/renderer
 
+## 4.9.3
+
+### Patch Changes
+
+- Updated dependencies [[`07efc15d5de19b5ee4987468e8286bc8b1875b4e`](https://github.com/diegomura/react-pdf/commit/07efc15d5de19b5ee4987468e8286bc8b1875b4e), [`90a31bd2acf34f12a29630ba679295110a4404cc`](https://github.com/diegomura/react-pdf/commit/90a31bd2acf34f12a29630ba679295110a4404cc), [`895c02169252cdb34d41f84e480675a0b798c5a8`](https://github.com/diegomura/react-pdf/commit/895c02169252cdb34d41f84e480675a0b798c5a8), [`2089b23a9bed6e763e5392c5178982c40d78b137`](https://github.com/diegomura/react-pdf/commit/2089b23a9bed6e763e5392c5178982c40d78b137), [`917189a3b334922511b1ef9e4db93f07d2236609`](https://github.com/diegomura/react-pdf/commit/917189a3b334922511b1ef9e4db93f07d2236609), [`05068896547f0595cefa6a3bb73799b11543bd22`](https://github.com/diegomura/react-pdf/commit/05068896547f0595cefa6a3bb73799b11543bd22), [`705a8b63d71d6543179204c95738dfd1b09394b0`](https://github.com/diegomura/react-pdf/commit/705a8b63d71d6543179204c95738dfd1b09394b0), [`eedd64b2e37fa1d0ea9d207ba0b13f0518e995ae`](https://github.com/diegomura/react-pdf/commit/eedd64b2e37fa1d0ea9d207ba0b13f0518e995ae), [`a834e1c017499aad0e626e8835c43d956a62adbd`](https://github.com/diegomura/react-pdf/commit/a834e1c017499aad0e626e8835c43d956a62adbd), [`63373cbf8853a3bf4e1a93037cf124f9adc687ba`](https://github.com/diegomura/react-pdf/commit/63373cbf8853a3bf4e1a93037cf124f9adc687ba), [`f6d4ea7295d9a5f3a7131041aa93a394cd259b4b`](https://github.com/diegomura/react-pdf/commit/f6d4ea7295d9a5f3a7131041aa93a394cd259b4b), [`1b0edcfee1de76dffa866295fb967bb46a37f70e`](https://github.com/diegomura/react-pdf/commit/1b0edcfee1de76dffa866295fb967bb46a37f70e)]:
+  - @react-pdf/render@4.8.0
+  - @react-pdf/layout@5.2.3
+  - @react-pdf/font@4.3.0
+  - @react-pdf/reconciler@2.0.1
+  - @react-pdf/types@2.15.1
+
 ## 4.9.2
 
 ### Patch Changes

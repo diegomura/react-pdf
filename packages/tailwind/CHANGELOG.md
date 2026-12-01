@@ -1,5 +1,12 @@
 # @react-pdf/tailwind
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [[`1b0edcfee1de76dffa866295fb967bb46a37f70e`](https://github.com/diegomura/react-pdf/commit/1b0edcfee1de76dffa866295fb967bb46a37f70e)]:
+  - @react-pdf/types@2.15.1
+
 ## 0.2.2
 
 ### Patch Changes

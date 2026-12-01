@@ -143,7 +143,7 @@ const splitPage = (
     const built = {
       ...page,
       box,
-      props: index === 0 ? page.props : omit('bookmark', page.props),
+      props: index === 0 ? page.props : omit(['bookmark', 'id'], page.props),
       children: nodes,
     } as SafePageNode;
 

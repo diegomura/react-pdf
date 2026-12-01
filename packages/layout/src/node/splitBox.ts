@@ -1,3 +1,5 @@
+import { omit } from '@react-pdf/fns';
+
 import { SafeNode } from '../types';
 import {
   ZERO_BOTTOM_BOX,
@@ -23,6 +25,7 @@ const splitBox = (node: SafeNode, height: number): [SafeNode, SafeNode] => {
     ...node,
     box: { ...node.box, top: 0, height: nextHeight, ...ZERO_TOP_BOX },
     style: { ...node.style, height: nextHeight, ...ZERO_TOP_STYLE },
+    props: omit('id', node.props),
     wasSplit: true,
   } as SafeNode;
 

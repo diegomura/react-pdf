@@ -1,3 +1,5 @@
+import { omit } from '@react-pdf/fns';
+
 import lineIndexAtHeight from './lineIndexAtHeight';
 import heightAtLineIndex from './heightAtLineIndex';
 import { SafeTextNode } from '../types';
@@ -38,6 +40,11 @@ const splitText = (node: SafeTextNode, height: number) => {
   const currentHeight = heightAtLineIndex(node, slicedLineIndex);
   const nextHeight = node.box.height - currentHeight;
 
+  // A destination points where the text starts: the first fragment, unless
+  // no line fits here and every line moves to the next page
+  const startsHere = slicedLineIndex > 0;
+  const withoutId = omit('id', node.props);
+
   const current: SafeTextNode = Object.assign({}, node, {
     box: {
       ...node.box,
@@ -52,6 +59,7 @@ const splitText = (node: SafeTextNode, height: number) => {
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
     },
+    props: startsHere ? node.props : withoutId,
     lines: node.lines.slice(0, slicedLineIndex),
     exclusions: undefined,
     wasSplit: true,
@@ -72,6 +80,7 @@ const splitText = (node: SafeTextNode, height: number) => {
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
     },
+    props: startsHere ? withoutId : node.props,
     lines: node.lines.slice(slicedLineIndex),
     exclusions: undefined,
     wasSplit: true,

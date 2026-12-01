@@ -513,6 +513,101 @@ describe('pagination step', () => {
     expect(subChapter3.props!.bookmark).toEqual(bookmarkSubChapter3);
   });
 
+  test('should keep the id of a split page and view on their first fragment only', async () => {
+    const yoga = await loadYoga();
+
+    const block = () => ({
+      type: 'VIEW',
+      props: {},
+      style: { height: 40 },
+      children: [],
+    });
+
+    const result = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: { id: 'chapter' },
+          style: { width: 100, height: 100 },
+          children: [
+            {
+              type: 'VIEW',
+              props: { id: 'section' },
+              style: {},
+              children: [block(), block(), block()],
+            },
+          ],
+        },
+      ],
+    });
+
+    const [page1, page2] = result.children;
+
+    expect(result.children).toHaveLength(2);
+    expect(page1.props.id).toBe('chapter');
+    expect(page2.props).not.toHaveProperty('id');
+    expect(page1.children![0].props.id).toBe('section');
+    expect(page2.children![0].props).not.toHaveProperty('id');
+  });
+
+  test('should keep the id of a split text on its first lines only', async () => {
+    const yoga = await loadYoga();
+
+    const text = (id: string, value: string) => ({
+      type: 'TEXT',
+      style: { fontSize: 10, lineHeight: 10 },
+      props: { id },
+      children: [{ type: 'TEXT_INSTANCE', value }],
+    });
+
+    const lines = (prefix: string, length: number) =>
+      Array.from({ length }, (_, i) => `${prefix}${i}`).join('\n');
+
+    const result = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 300, height: 100 },
+          children: [text('split', lines('L', 16))],
+        },
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 300, height: 100 },
+          // One line fits below the view, so orphan control moves every line
+          // of the text to the next page and leaves an empty stub behind
+          children: [
+            { type: 'VIEW', props: {}, style: { height: 90 }, children: [] },
+            text('moved', lines('M', 4)),
+          ],
+        },
+      ],
+    });
+
+    const pages = result.children as any[];
+    const split1 = pages[0].children[0];
+    const split2 = pages[1].children[0];
+    const stub = pages[2].children[1];
+    const moved = pages[3].children[0];
+
+    expect(pages).toHaveLength(4);
+    expect(split1.lines).toHaveLength(10);
+    expect(split1.props.id).toBe('split');
+    expect(split2.lines).toHaveLength(6);
+    expect(split2.props).not.toHaveProperty('id');
+    expect(stub.lines).toHaveLength(0);
+    expect(stub.props).not.toHaveProperty('id');
+    expect(moved.lines).toHaveLength(4);
+    expect(moved.props.id).toBe('moved');
+  });
+
   test('should keep on the page the lines that fit it exactly', async () => {
     const yoga = await loadYoga();
     const lineHeight = 13.7;

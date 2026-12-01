@@ -235,7 +235,8 @@ const splitPage = (
     return [currentPage, null];
 
   const nextBox = omit('height', page.box);
-  const nextProps = omit('bookmark', page.props);
+  // A destination points where its page starts, like a bookmark
+  const nextProps = omit(['bookmark', 'id'], page.props);
 
   const nextPage = relayout(
     Object.assign({}, page, {

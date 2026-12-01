@@ -1,3 +1,4 @@
+import { omit } from '@react-pdf/fns';
 import type { PlacedNode } from '@react-pdf/paginate';
 
 import {
@@ -66,7 +67,9 @@ const rebuild = (placed: PlacedNode): SafeNode[] => {
         ...(isFirst ? {} : ZERO_TOP_STYLE),
         ...(isLast ? {} : ZERO_BOTTOM_STYLE),
       },
-      ...(isFirst ? {} : { props: { ...node.props, bookmark: null } }),
+      ...(isFirst
+        ? {}
+        : { props: { ...omit('id', node.props), bookmark: null } }),
       children: placed.children.flatMap(rebuild),
     } as SafeNode,
   ];

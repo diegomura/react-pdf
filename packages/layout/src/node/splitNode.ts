@@ -1,4 +1,4 @@
-import { isNil } from '@react-pdf/fns';
+import { isNil, omit } from '@react-pdf/fns';
 
 import { SafeNode } from '../types';
 
@@ -47,7 +47,7 @@ const splitNode = (node: SafeNode, height: number) => {
       borderTopRightRadius: 0,
     },
     props: {
-      ...node.props,
+      ...omit('id', node.props),
       bookmark: null,
     },
   });

@@ -228,6 +228,56 @@ describe('paginate', () => {
     });
   });
 
+  test('keeps the id of a split page or container on its first fragment', async () => {
+    const pages = await run(
+      { width: 100, height: 100 },
+      [
+        {
+          ...view({}, [
+            view({ height: 40 }),
+            view({ height: 40 }),
+            view({ height: 40 }),
+          ]),
+          props: { id: 'section' },
+        },
+      ],
+      { id: 'chapter' },
+    );
+
+    expect(pages).toHaveLength(2);
+    expect(pages[0].props.id).toBe('chapter');
+    expect(pages[1].props).not.toHaveProperty('id');
+    expect(pages[0].children![0].props.id).toBe('section');
+    expect(pages[1].children![0].props).not.toHaveProperty('id');
+  });
+
+  test('keeps the id of a split text or box on its first fragment', async () => {
+    const pages = await run({ width: 200, height: 60 }, [
+      {
+        ...text(
+          'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud',
+        ),
+        props: { id: 'paragraph' },
+      },
+      { ...view({ height: 150 }), props: { id: 'box' } },
+    ]);
+
+    const nodes = pages.flatMap((page) => page.children as SafeNode[]);
+    const ofType = (type: string) => nodes.filter((node) => node.type === type);
+    const [paragraph, ...paragraphRest] = ofType('TEXT');
+    const [box, ...boxRest] = ofType('VIEW');
+
+    expect(paragraph.props.id).toBe('paragraph');
+    expect(paragraphRest.length).toBeGreaterThan(0);
+    paragraphRest.forEach((node) =>
+      expect(node.props).not.toHaveProperty('id'),
+    );
+
+    expect(box.props.id).toBe('box');
+    expect(boxRest.length).toBeGreaterThan(0);
+    boxRest.forEach((node) => expect(node.props).not.toHaveProperty('id'));
+  });
+
   test('nothing overflows the content area', async () => {
     const pages = await run(
       { width: 100, height: 100, paddingTop: 8, paddingBottom: 8 },

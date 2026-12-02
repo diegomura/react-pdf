@@ -91,7 +91,7 @@ const finalizeLine = (line: AttributedString): AttributedString => {
     const xAdvance = runAdvanceWidth(run);
 
     lineHeight = Math.max(lineHeight, height);
-    lineAscent = Math.max(lineAscent, ascent);
+    lineAscent = Math.max(lineAscent, run.attributes.lineAscent ?? ascent);
     lineDescent = Math.max(lineDescent, descent);
     lineXAdvance += xAdvance;
 

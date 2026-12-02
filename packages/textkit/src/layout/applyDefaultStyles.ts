@@ -1,3 +1,4 @@
+import runAscent from '../run/ascent';
 import { AttributedString, Attributes, Run } from '../types';
 
 /**
@@ -54,7 +55,17 @@ const applyAttributes = (a: Attributes): Attributes => {
  */
 const applyRunStyles = (run: Run): Run => {
   const attributes = applyAttributes(run.attributes);
-  return Object.assign({}, run, { attributes });
+  const styledRun = { ...run, attributes };
+  if (
+    attributes.lineHeight &&
+    attributes.font?.length > 1 &&
+    attributes.font[0]
+  ) {
+    // Font substitution changes the font used to draw the glyphs. The first
+    // font still determines the baseline when the line height is explicit.
+    attributes.lineAscent = runAscent(styledRun);
+  }
+  return styledRun;
 };
 
 /**

@@ -61,6 +61,31 @@ const layout = (
   return engine(attributedString, container);
 };
 
+test('keeps fixed-height line baselines when a run uses a fallback font', () => {
+  const string = 'Latin\nThai ก\nLatin';
+  const attributes = {
+    font: [font, thaiFont],
+    fontSize: 12,
+    lineHeight: 18,
+    underline: true,
+  };
+  const lines = layoutEngine(engines)(
+    { string, runs: [{ start: 0, end: string.length, attributes }] },
+    { x: 0, y: 0, width: 500, height: 1000 },
+  ).flat();
+
+  expect(lines).toHaveLength(3);
+  expect(lines[1].runs.some((run) => run.attributes.font[0] === thaiFont)).toBe(
+    true,
+  );
+  const baselines = lines.map((line) => line.box.y + line.ascent);
+  expect(baselines[1] - baselines[0]).toBeCloseTo(18);
+  expect(baselines[2] - baselines[1]).toBeCloseTo(18);
+  expect(lines[1].decorationLines[0].rect.y).toBeCloseTo(
+    lines[0].decorationLines[0].rect.y,
+  );
+});
+
 const getGlyphs = (paragraphs: ReturnType<typeof layout>) => {
   return paragraphs.flatMap((lines) =>
     lines.flatMap((line) => line.runs.flatMap((run) => run.glyphs ?? [])),

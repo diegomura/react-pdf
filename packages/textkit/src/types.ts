@@ -88,6 +88,7 @@ export type Attributes = {
   hyphenationFactor?: number;
   indent?: number;
   justificationFactor?: number;
+  lineAscent?: number;
   lineHeight?: number;
   lineSpacing?: number;
   link?: string;

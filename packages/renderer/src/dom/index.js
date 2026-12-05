@@ -55,6 +55,7 @@ export default {
   BlobProvider,
   PDFDownloadLink,
   renderToStream,
+  renderToBuffer,
   renderToString,
   renderToFile,
   render,

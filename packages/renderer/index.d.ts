@@ -779,8 +779,6 @@ declare namespace ReactPDF {
 
   export const version: any;
 
-  export const PDFRenderer: any;
-
   export const pdf: (initialValue?: React.ReactElement<DocumentProps>) => {
     container: any;
     isDirty: () => boolean;

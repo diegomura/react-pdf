@@ -23,6 +23,10 @@ describe('dom', () => {
     expect(() => ReactPDF.renderToStream()).toThrow();
   });
 
+  test('should throw error when trying to use renderToBuffer', () => {
+    expect(() => ReactPDF.renderToBuffer()).toThrow(/Node specific API/);
+  });
+
   test('should throw error when trying to use renderToFile', () => {
     expect(() => ReactPDF.renderToFile()).toThrow();
   });

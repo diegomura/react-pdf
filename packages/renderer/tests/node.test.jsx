@@ -23,6 +23,13 @@ const TestDocument = ({ onRender }) => {
 };
 
 describe('node', () => {
+  test('should render to buffer', async () => {
+    const document = await ReactPDF.renderToBuffer(<TestDocument />);
+
+    expect(Buffer.isBuffer(document)).toBeTruthy();
+    expect(document.toString().indexOf('%PDF-1.3')).toBe(0);
+  });
+
   test('should render to string', async () => {
     const document = await ReactPDF.renderToString(<TestDocument />);
 

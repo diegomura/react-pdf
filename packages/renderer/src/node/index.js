@@ -1,6 +1,11 @@
 import * as primitives from '@react-pdf/primitives';
 
-import { renderToFile, renderToStream, renderToString } from './renderTo';
+import {
+  renderToBuffer,
+  renderToFile,
+  renderToStream,
+  renderToString,
+} from './renderTo';
 import { pdf, version, Font, StyleSheet } from '../index';
 
 const throwEnvironmentError = (name) => {
@@ -44,6 +49,7 @@ export default {
   BlobProvider,
   PDFDownloadLink,
   renderToStream,
+  renderToBuffer,
   renderToString,
   renderToFile,
   render,

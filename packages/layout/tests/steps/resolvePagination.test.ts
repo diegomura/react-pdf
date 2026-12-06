@@ -594,4 +594,45 @@ describe('pagination step', () => {
     expect(content).toBe('before NESTED');
     expect(text.box.height).toBeGreaterThan(0);
   });
+
+  test('should keep a node that fits on the page when only its bottom margin overflows', async () => {
+    const yoga = await loadYoga();
+
+    const layout = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 100, height: 100 },
+          children: [
+            { type: 'VIEW', props: {}, style: { height: 55 }, children: [] },
+            {
+              type: 'VIEW',
+              props: {},
+              // Ends at 95, its margin runs to 107
+              style: { height: 40, marginBottom: 12 },
+              children: [],
+            },
+            { type: 'VIEW', props: {}, style: { height: 30 }, children: [] },
+          ],
+        },
+      ],
+    });
+
+    const boxes = layout.children.map((page) =>
+      page.children!.map((child) => [child.box!.top, child.box!.height]),
+    );
+
+    // The overflowing margin must not shrink the nodes kept on the first page
+    expect(boxes).toEqual([
+      [
+        [0, 55],
+        [55, 40],
+      ],
+      [[0, 30]],
+    ]);
+  });
 });

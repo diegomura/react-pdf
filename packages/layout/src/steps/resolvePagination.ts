@@ -45,6 +45,20 @@ const warnUnavailableSpace = (node: SafeNode) => {
   );
 };
 
+// A bottom margin that crosses the page end is truncated, like splitNode does for split nodes.
+// Otherwise the relayout would shrink the page content to make room for it
+const truncateBottomMargin = (node: SafeNode, height: number) => {
+  const marginBottom = Number(node.box.marginBottom) || 0;
+  const available = Math.max(0, height - getTop(node) - node.box.height);
+
+  if (marginBottom <= available) return node;
+
+  return Object.assign({}, node, {
+    box: { ...node.box, marginBottom: available },
+    style: { ...node.style, marginBottom: available },
+  });
+};
+
 const splitNodes = (height: number, contentArea: number, nodes: SafeNode[]) => {
   const currentChildren: SafeNode[] = [];
   const nextChildren: SafeNode[] = [];
@@ -128,7 +142,7 @@ const splitNodes = (height: number, contentArea: number, nodes: SafeNode[]) => {
       continue;
     }
 
-    currentChildren.push(child);
+    currentChildren.push(truncateBottomMargin(child, height));
   }
 
   return [currentChildren, nextChildren];

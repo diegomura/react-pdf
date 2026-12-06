@@ -14,12 +14,14 @@ const getFurthestEnd = (elements: SafeNode[]) => {
 };
 
 const getEndOfMinPresenceAhead = (child: SafeNode) => {
-  return (
-    child.box.top +
-    child.box.height +
-    child.box.marginBottom +
-    getMinPresenceAhead(child)
-  );
+  const end = child.box.top + child.box.height;
+  const minPresenceAhead = getMinPresenceAhead(child);
+
+  // The bottom margin only counts when presence is requested after it.
+  // A node that fits should not move just because its margin crosses the page end
+  if (!minPresenceAhead) return end;
+
+  return end + child.box.marginBottom + minPresenceAhead;
 };
 
 const getEndOfPresence = (child: SafeNode, futureElements: SafeNode[]) => {

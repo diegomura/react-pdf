@@ -1104,4 +1104,59 @@ describe('node shouldBreak', () => {
 
     expect(shouldBreak(node, [future], 100, [node])).toBe(false);
   });
+
+  test('should not break a child that fits when only its bottom margin overflows', () => {
+    const box = { right: 0, bottom: 0, left: 0, width: 100, marginTop: 0 };
+    const previous = {
+      type: P.View,
+      props: {},
+      style: {},
+      children: [],
+      box: { ...box, top: 0, height: 55, marginBottom: 0 },
+    };
+    const node = {
+      type: P.View,
+      props: {},
+      style: {},
+      children: [],
+      box: { ...box, top: 55, height: 40, marginBottom: 12 },
+    };
+    const future = {
+      type: P.View,
+      props: {},
+      style: {},
+      children: [],
+      box: { ...box, top: 107, height: 30, marginBottom: 0 },
+    };
+
+    expect(shouldBreak(node, [future], 100, [previous])).toBe(false);
+  });
+
+  test('should count the bottom margin before minPresenceAhead', () => {
+    const box = { right: 0, bottom: 0, left: 0, width: 100, marginTop: 0 };
+    const previous = {
+      type: P.View,
+      props: {},
+      style: {},
+      children: [],
+      box: { ...box, top: 0, height: 40, marginBottom: 0 },
+    };
+    const node = {
+      type: P.View,
+      props: { minPresenceAhead: 10 },
+      style: {},
+      children: [],
+      box: { ...box, top: 40, height: 40, marginBottom: 12 },
+    };
+    const future = {
+      type: P.View,
+      props: {},
+      style: {},
+      children: [],
+      box: { ...box, top: 92, height: 30, marginBottom: 0 },
+    };
+
+    // 40 + 40 + 12 + 10 = 102 > 100
+    expect(shouldBreak(node, [future], 100, [previous])).toBe(true);
+  });
 });

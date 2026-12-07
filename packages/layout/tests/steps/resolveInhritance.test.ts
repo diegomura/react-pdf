@@ -127,6 +127,77 @@ describe('layout resolveInheritance', () => {
     );
   });
 
+  test('Should not repeat an inherited textDecoration value', () => {
+    const result = resolveInheritance({
+      type: 'DOCUMENT',
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: {},
+          children: [
+            {
+              type: 'TEXT',
+              props: {},
+              style: { textDecoration: 'underline' },
+              children: [
+                {
+                  type: 'TEXT',
+                  props: {},
+                  style: { textDecoration: 'underline' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const text = result.children[0].children[0].children[0];
+
+    expect(text.style).toHaveProperty('textDecoration', 'underline');
+  });
+
+  test('Should keep textDecoration stable when inheritance runs again', () => {
+    // Pagination re-runs inheritance on already resolved nodes at every page break
+    const doc = {
+      type: 'DOCUMENT',
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: {},
+          children: [
+            {
+              type: 'TEXT',
+              props: {},
+              style: { textDecoration: 'line-through' },
+              children: [
+                {
+                  type: 'TEXT',
+                  props: {},
+                  style: { textDecoration: 'underline' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    let result = resolveInheritance(doc);
+    for (let i = 0; i < 5; i += 1) result = resolveInheritance(result);
+
+    const text = result.children[0].children[0].children[0];
+
+    expect(text.style).toHaveProperty(
+      'textDecoration',
+      'line-through underline',
+    );
+  });
+
   test('Should inherit background color for text childs', () => {
     const result = resolveInheritance({
       type: 'DOCUMENT',

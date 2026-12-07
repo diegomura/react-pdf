@@ -42,8 +42,14 @@ const mergeValues = <K extends StyleKey>(
 ) => {
   switch (styleName) {
     case 'textDecoration': {
-      // merge not none and not false textDecoration values to one rule
-      return [inheritedValue, value].filter((v) => v && v !== 'none').join(' ');
+      // Merge the not none and not false values into one rule, each value
+      // once: relayoutPage runs inheritance again on the nodes of every page
+      // split, so a repeated value would grow by one per page break.
+      const decorations = [inheritedValue, value]
+        .filter((v) => v && v !== 'none')
+        .flatMap((v) => String(v).split(' '));
+
+      return [...new Set(decorations)].join(' ');
     }
     default:
       return value;

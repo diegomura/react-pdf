@@ -10,6 +10,7 @@ import {
   SafeSVGPresentationAttributes,
 } from './base';
 import { LineNode, SafeLineNode } from './line';
+import { LinkNode, SafeLinkNode } from './link';
 import { PolylineNode, SafePolylineNode } from './polyline';
 import { PolygonNode, SafePolygonNode } from './polygon';
 import { PathNode, SafePathNode } from './path';
@@ -66,6 +67,7 @@ export type SvgNode = {
   origin?: Origin;
   yogaNode?: YogaNode;
   children?: (
+    | LinkNode
     | LineNode
     | PolylineNode
     | PolygonNode
@@ -86,6 +88,7 @@ export type SafeSvgNode = Omit<SvgNode, 'style' | 'props' | 'children'> & {
   props: SvgSafeProps;
   wasSplit: boolean;
   children?: (
+    | SafeLinkNode
     | SafeLineNode
     | SafePolylineNode
     | SafePolygonNode

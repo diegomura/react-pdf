@@ -1,5 +1,6 @@
 import {
   DominantBaseline,
+  SafeLinkNode,
   SafeTextNode,
   SafeTspanNode,
   TextAnchor,
@@ -8,6 +9,7 @@ import { AttributedString, Run } from '@react-pdf/textkit';
 
 import { Context } from '../types';
 import renderGlyphs from './renderGlyphs';
+import { setLinkRect } from '../operations/setLink';
 
 const renderRun = (ctx: Context, run: Run) => {
   if (!run.glyphs) return;
@@ -38,6 +40,7 @@ const renderSpan = (
   line: AttributedString,
   textAnchor?: TextAnchor,
   dominantBaseline?: DominantBaseline,
+  link?: SafeLinkNode,
 ) => {
   ctx.save();
 
@@ -93,12 +96,25 @@ const renderSpan = (
 
   ctx.translate(xTranslate, yTranslate);
 
+  if (link && width > 0) {
+    setLinkRect(ctx, link, {
+      left: 0,
+      top: -ascent,
+      width,
+      height: ascent - descent,
+    });
+  }
+
   line.runs.forEach((run) => renderRun(ctx, run));
 
   ctx.restore();
 };
 
-const renderSvgText = (ctx: Context, node: SafeTextNode) => {
+const renderSvgText = (
+  ctx: Context,
+  node: SafeTextNode,
+  link?: SafeLinkNode,
+) => {
   const children = node.children as SafeTspanNode[];
 
   children.forEach((span) =>
@@ -107,6 +123,7 @@ const renderSvgText = (ctx: Context, node: SafeTextNode) => {
       span.lines![0],
       span.props.textAnchor,
       span.props.dominantBaseline,
+      link,
     ),
   );
 };

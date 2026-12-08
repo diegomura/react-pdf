@@ -1,22 +1,21 @@
-import { SafeNode } from '@react-pdf/layout';
+import * as P from '@react-pdf/primitives';
+import { Box, SafeLinkNode, SafeNode } from '@react-pdf/layout';
 import { Context } from '../types';
 import resolveHitSlop from '../utils/resolveHitSlop';
 import encodeUri from '../utils/encodeUri';
 
-const isString = (value: any): value is string => typeof value === 'string';
+type LinkBox = Pick<Box, 'left' | 'top' | 'width' | 'height'>;
 
-const isSrcId = (value: string) => /^#.+/.test(value);
+export const setLinkRect = (ctx: Context, node: SafeLinkNode, box: LinkBox) => {
+  const { src, href, hitSlop } = node.props;
+  const target = typeof src === 'string' ? src : href;
+  if (typeof target !== 'string' || !target) return;
 
-const renderLink = (ctx: Context, node: SafeNode, src: string) => {
-  if (!src || !node.box) return;
-
-  const isId = isSrcId(src);
+  const isId = /^#.+/.test(target);
   const method = isId ? 'goTo' : 'link';
-  const value = isId ? src.slice(1) : encodeUri(src);
-  const { top, left, width, height } = node.box;
-
-  const props = node.props || {};
-  const slop = resolveHitSlop('hitSlop' in props ? props.hitSlop : undefined);
+  const value = isId ? target.slice(1) : encodeUri(target);
+  const { top, left, width, height } = box;
+  const slop = resolveHitSlop(hitSlop);
 
   ctx[method](
     left - slop.left,
@@ -28,13 +27,7 @@ const renderLink = (ctx: Context, node: SafeNode, src: string) => {
 };
 
 const setLink = (ctx: Context, node: SafeNode) => {
-  const props = node.props || {};
-
-  if ('src' in props && isString(props.src))
-    return renderLink(ctx, node, props.src);
-
-  if ('href' in props && isString(props.href))
-    return renderLink(ctx, node, props.href);
+  if (node.type === P.Link && node.box) setLinkRect(ctx, node, node.box);
 };
 
 export default setLink;

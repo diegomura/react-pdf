@@ -2,6 +2,7 @@ import { SafeStyle, StyleProp } from '@react-pdf/stylesheet';
 import * as P from '@react-pdf/primitives';
 
 import { LineNode, SafeLineNode } from './line';
+import { LinkNode, SafeLinkNode } from './link';
 import { PolylineNode, SafePolylineNode } from './polyline';
 import { PolygonNode, SafePolygonNode } from './polygon';
 import { PathNode, SafePathNode } from './path';
@@ -32,6 +33,7 @@ export type GNode = {
   origin?: never;
   yogaNode?: never;
   children?: (
+    | LinkNode
     | LineNode
     | PolylineNode
     | PolygonNode
@@ -51,6 +53,7 @@ export type SafeGNode = Omit<GNode, 'style' | 'props' | 'children'> & {
   props: SafeGProps;
   wasSplit: boolean;
   children?: (
+    | SafeLinkNode
     | SafeLineNode
     | SafePolylineNode
     | SafePolygonNode

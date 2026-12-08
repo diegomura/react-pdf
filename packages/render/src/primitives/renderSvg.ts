@@ -3,6 +3,7 @@ import { isNil } from '@react-pdf/fns';
 import { Transform } from '@react-pdf/stylesheet';
 import {
   SafeLinearGradientNode,
+  SafeLinkNode,
   SafeNode,
   SafeRadialGradientNode,
   SafeSvgNode,
@@ -20,7 +21,8 @@ import renderPolyline from './renderPolyline';
 import renderSvgImage from './renderSvgImage';
 import clipNode from '../operations/clipNode';
 import transform from '../operations/transform';
-import getBoundingBox from '../svg/getBoundingBox';
+import getBoundingBox, { hasBoundingBox } from '../svg/getBoundingBox';
+import { setLinkRect } from '../operations/setLink';
 import renderMarkers from '../svg/renderMarker';
 import { Context } from '../types';
 
@@ -313,6 +315,7 @@ const renderFns: Partial<Record<Primitives, any>> = {
   [P.Rect]: renderRect,
   [P.Line]: renderLine,
   [P.G]: renderGroup,
+  [P.Link]: renderGroup,
   [P.Text]: renderSvgText,
   [P.Circle]: renderCircle,
   [P.Image]: renderSvgImage,
@@ -321,17 +324,17 @@ const renderFns: Partial<Record<Primitives, any>> = {
   [P.Polyline]: renderPolyline,
 };
 
-const renderNode = (ctx: Context, node: SafeNode) => {
+const renderNode = (ctx: Context, node: SafeNode, link?: SafeLinkNode) => {
   const renderFn = renderFns[node.type];
 
   if (renderFn) {
-    renderFn(ctx, node);
+    renderFn(ctx, node, link);
   } else {
     console.warn(`SVG node of type ${node.type} is not currently supported`);
   }
 };
 
-const drawNode = (ctx: Context, node: SafeNode) => {
+const drawNode = (ctx: Context, node: SafeNode, link?: SafeLinkNode) => {
   setLineCap(ctx, node);
   setLineDash(ctx, node);
   setLineJoin(ctx, node);
@@ -342,8 +345,32 @@ const drawNode = (ctx: Context, node: SafeNode) => {
   setFillOpacity(ctx, node);
   setOpacity(ctx, node);
   transform(ctx, node);
-  renderNode(ctx, node);
+  renderNode(ctx, node, link);
   draw(ctx, node);
+
+  if (link && hasBoundingBox(node)) {
+    const [x1, y1, x2, y2] = getBoundingBox(node);
+    const stroke =
+      node.props && 'stroke' in node.props && node.props.stroke
+        ? Number(node.props.strokeWidth ?? 1) / 2
+        : 0;
+    const width = x2 - x1 + 2 * stroke;
+    const height = y2 - y1 + 2 * stroke;
+    if (
+      Number.isFinite(width) &&
+      Number.isFinite(height) &&
+      width > 0 &&
+      height > 0
+    ) {
+      // Annotate in this shape's user space, before its transform is restored.
+      setLinkRect(ctx, link, {
+        left: x1 - stroke,
+        top: y1 - stroke,
+        width,
+        height,
+      });
+    }
+  }
 };
 
 const clipPath = (ctx: Context, node: SafeNode) => {
@@ -359,16 +386,16 @@ const clipPath = (ctx: Context, node: SafeNode) => {
   }
 };
 
-const drawChildren = (ctx: Context, node: SafeNode) => {
+const drawChildren = (ctx: Context, node: SafeNode, link?: SafeLinkNode) => {
   const children = node.children || [];
 
   children.forEach((child) => {
     ctx.save();
 
     clipPath(ctx, child);
-    drawNode(ctx, child);
+    drawNode(ctx, child, link);
     renderMarkers(ctx, child, drawNode);
-    drawChildren(ctx, child);
+    drawChildren(ctx, child, child.type === P.Link ? child : link);
 
     ctx.restore();
   });

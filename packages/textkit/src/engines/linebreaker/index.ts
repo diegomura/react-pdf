@@ -4,6 +4,7 @@ import slice from '../../attributedString/slice';
 import insertGlyph from '../../attributedString/insertGlyph';
 import advanceWidthBetween from '../../attributedString/advanceWidthBetween';
 import { AttributedString, Attributes, LayoutOptions } from '../../types';
+import canBreakBetween from './kinsoku';
 import { Node } from './types';
 
 const HYPHEN = 0x002d;
@@ -111,7 +112,10 @@ const getNodes = (
         // Add box node. Box nodes are used to represent words.
         acc.push(knuthPlass.box(width, start, end, withinWord));
 
-        if (syllables[index + 1] && withinWord) {
+        const next = syllables[index + 1];
+
+        // Kinsoku: without a penalty node there is no break opportunity here
+        if (next && withinWord && canBreakBetween(s, next.string)) {
           // Add penalty node. Penalty nodes are used to represent break points
           // inside words. Breaks without a hyphen cost as little as a space.
           acc.push(

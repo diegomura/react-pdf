@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import linebreakerFactory from '../../src/engines/linebreaker';
 import applyBestFit from '../../src/engines/linebreaker/bestFit';
 import applyKnuthPlass from '../../src/engines/linebreaker/knuthPlass';
+import wrapWords from '../../src/layout/wrapWords';
 import font from '../internal/font';
 
 const width = 50;
@@ -726,5 +727,154 @@ describe('knuthPlass', () => {
     const breakpoints = applyKnuthPlass(node, [width]);
     expect(breakpoints.length).toBe(3);
     expect(breakpoints).toEqual([0, 7, 12]);
+  });
+});
+
+describe('linebreaker kinsoku', () => {
+  const linebreaker = linebreakerFactory({});
+
+  // Every character is 6 wide, so a width of 18 fits three of them
+  const layout = (
+    syllables: string[],
+    lineWidth = 18,
+    hyphen: '-' | null = null,
+  ) => {
+    const string = syllables.join('');
+    const indices = Array.from({ length: string.length }, (_, index) => index);
+
+    const attributedString = {
+      string,
+      syllables: syllables.map((part) => ({ string: part, hyphen })),
+      runs: [
+        {
+          start: 0,
+          end: string.length,
+          attributes: { align: 'left' as const, font: [font] },
+          stringIndices: indices,
+          glyphIndices: indices,
+          positions: Array.from(string, (character) => ({
+            xAdvance: character === ' ' ? 3 : 6,
+            yAdvance: 0,
+            xOffset: 0,
+            yOffset: 0,
+            advanceWidth: character === ' ' ? 3 : 6,
+          })),
+          glyphs: [],
+        },
+      ],
+    };
+
+    return linebreaker(attributedString, [lineWidth]).map((l) => l.string);
+  };
+
+  test('should not end a line with an opening bracket', () => {
+    expect(layout(['日', '本', '語', '「', '組', '版'], 24)).toEqual([
+      '日本語',
+      '「組版',
+    ]);
+  });
+
+  test('should not start a line with closing punctuation', () => {
+    expect(layout(['日', '本', '語', '」', '組', '版'])).toEqual([
+      '日本',
+      '語」組',
+      '版',
+    ]);
+  });
+
+  test('should not start a line with a prolonged sound mark or small kana', () => {
+    expect(layout(['日', '本', '語', 'ー', '組', '版'])).toEqual([
+      '日本',
+      '語ー組',
+      '版',
+    ]);
+    expect(layout(['日', '本', '語', 'ょ', '組', '版'])).toEqual([
+      '日本',
+      '語ょ組',
+      '版',
+    ]);
+  });
+
+  test('should keep consecutive opening brackets with what follows', () => {
+    expect(layout(['日', '本', '「', '『', '組', '版'])).toEqual([
+      '日本',
+      '「『組',
+      '版',
+    ]);
+  });
+
+  test('should keep a closing mark that directly follows an opening one', () => {
+    expect(layout(['日', '本', '「', '」', '組', '版'])).toEqual([
+      '日本',
+      '「」組',
+      '版',
+    ]);
+  });
+
+  test('should keep a bracket at the start and at the end of the text', () => {
+    expect(layout(['「', '日', '本', '語', '」'])).toEqual(['「日本', '語」']);
+    expect(layout(['「', '」'])).toEqual(['「」']);
+  });
+
+  test('should still produce lines when every break is forbidden', () => {
+    const result = layout(['「', '「', '「', '「', '「', '「', '「']);
+
+    expect(result.join('')).toBe('「「「「「「「');
+    expect(result.length).toBeGreaterThan(1);
+  });
+
+  test('should still produce lines for an overlong closing cluster', () => {
+    const result = layout(['日', '本', '語', '」', '」', '」', '」', '」']);
+
+    expect(result.join('')).toBe('日本語」」」」」');
+    expect(result.length).toBeGreaterThan(1);
+  });
+
+  test('should not break after an ASCII bracket next to an ideograph', () => {
+    expect(layout(['日', '本', '(', '語', '組', '版'])).toEqual([
+      '日本',
+      '(語組',
+      '版',
+    ]);
+  });
+
+  test('should apply the rule to syllables coming from different runs', () => {
+    // A Han run, whose trailing bracket stays with it, followed by a Latin run
+    const wrap = wrapWords({}, {});
+    const { syllables } = wrap({
+      string: '日本「A」組版',
+      runs: [
+        { start: 0, end: 3, attributes: { script: 'Han' } },
+        { start: 3, end: 5, attributes: { script: 'Latin' } },
+        { start: 5, end: 7, attributes: { script: 'Han' } },
+      ],
+    });
+
+    expect(syllables.map((s) => s.string)).toEqual([
+      '日',
+      '本「',
+      'A」',
+      '組',
+      '版',
+    ]);
+
+    expect(
+      layout(
+        syllables.map((s) => s.string),
+        24,
+      ),
+    ).toEqual(['日', '本「A」', '組版']);
+  });
+
+  test('should leave Latin breaks and hyphenation untouched', () => {
+    const syllables = ['hy', 'phen', 'a', 'tion', ' ', '(', 'ab', ')', 'c'];
+
+    expect(layout(syllables, 30, '-')).toEqual([
+      'hy-',
+      'phen-',
+      'a-',
+      'tion ',
+      '(ab)c',
+    ]);
   });
 });

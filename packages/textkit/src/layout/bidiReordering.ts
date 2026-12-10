@@ -1,5 +1,6 @@
 import resolveStringIndices from '../string-indices/resolve';
 import resolveGlyphIndices from '../glyph-indices/resolve';
+import isMark from '../glyph/isMark';
 import { AttributedString, Paragraph, Run } from '../types';
 
 /**
@@ -50,11 +51,12 @@ const reverseRun = (run: Run, string: string) => {
   // Runs are shaped left to right, so a mark follows its base and its xOffset
   // is measured from the pen after the base. Once reversed, the mark comes
   // before its base, so it has to move right by the base's advance.
+  const font = run.attributes.font?.[0];
   let baseAdvance = 0;
   for (let i = positions.length - 1; i >= 0; i -= 1) {
     const position = positions[i];
 
-    if (!glyphs[i].isMark) {
+    if (!isMark(glyphs[i], font)) {
       baseAdvance = position.xAdvance;
     } else if (baseAdvance) {
       positions[i] = { ...position, xOffset: position.xOffset + baseAdvance };

@@ -326,6 +326,33 @@ describe('bidiReordering', () => {
       ]);
     });
 
+    test('should move a mark that only the font GDEF table classifies as one', () => {
+      // Fonts like Noto Sans Arabic draw dots as separate glyphs that map to
+      // no code point, so fontkit leaves glyph.isMark false for them.
+      const string = rtlRun(
+        [position(500), position(0, -200), position(400)],
+        [],
+      );
+      (string.runs[0].attributes as any).font = [
+        {
+          GDEF: {
+            glyphClassDef: {
+              version: 2,
+              classRangeRecord: [{ start: 1, end: 1, class: 3 }],
+            },
+          },
+        },
+      ];
+
+      const result = bidiReorderingInstance([[string]]);
+
+      expect(result[0][0].runs[0].positions).toEqual([
+        position(400),
+        position(0, 300),
+        position(500),
+      ]);
+    });
+
     test('should not change the original positions', () => {
       const string = rtlRun([position(500), position(0, -200)], [1]);
 

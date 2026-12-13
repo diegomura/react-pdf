@@ -55,4 +55,47 @@ describe('measureText', () => {
       expect(dimensions.height).toBe(39.599999999999994);
     });
   });
+
+  describe('measured again at another width', () => {
+    test('should wrap to the width of the latest measure', async () => {
+      const page = {
+        type: 'PAGE' as const,
+        props: {},
+        style: {},
+      };
+      const node = createTextNode(TEXT);
+      const measureFunc = measureText(page, node, fontStore);
+
+      const wide = measureFunc(400, 2 /*Yoga.MeasureMode.AtMost*/, NaN);
+      const narrow = measureFunc(100, 2 /*Yoga.MeasureMode.AtMost*/, NaN);
+
+      expect(narrow.width).toBeLessThanOrEqual(100);
+      expect(narrow.height).toBeGreaterThan(wide.height);
+    });
+  });
+
+  describe('split fragment', () => {
+    test('should keep the lines it already owns', async () => {
+      const page = {
+        type: 'PAGE' as const,
+        props: {},
+        style: {},
+      };
+      const node = createTextNode(TEXT);
+      const measureFunc = measureText(page, node, fontStore);
+      measureFunc(100, 1 /*Yoga.MeasureMode.Exactly*/, 50);
+
+      const fragment = {
+        ...node,
+        lines: node.lines.slice(0, 1),
+        linesByWidth: undefined,
+        wasSplit: true,
+      };
+      const fragmentMeasure = measureText(page, fragment, fontStore);
+
+      fragmentMeasure(100, 1 /*Yoga.MeasureMode.Exactly*/, 50);
+
+      expect(fragment.lines).toHaveLength(1);
+    });
+  });
 });

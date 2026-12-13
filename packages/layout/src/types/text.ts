@@ -50,6 +50,7 @@ export type TextNode = {
   origin?: Origin;
   yogaNode?: YogaNode;
   lines?: Paragraph;
+  linesByWidth?: Map<number, Paragraph>;
   alignOffset?: number; // TODO: Remove this
   children?: (TextNode | TextInstanceNode | ImageNode | TspanNode)[];
 };

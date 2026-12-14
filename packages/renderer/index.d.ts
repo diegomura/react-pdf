@@ -8,6 +8,7 @@ import {
   FontStore,
   PDFVersion,
   PDFConformance,
+  Attachment,
   Orientation,
   SourceObject,
   SrcSet,
@@ -62,6 +63,7 @@ declare namespace ReactPDF {
     ownerPassword?: string;
     userPassword?: string;
     permissions?: Permissions;
+    attachments?: Attachment[];
     onRender?: (props: OnRenderProps) => any;
   }
 

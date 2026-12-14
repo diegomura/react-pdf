@@ -54,6 +54,7 @@ const pdf = (initialValue) => {
       ownerPassword,
       userPassword,
       permissions,
+      attachments = [],
     } = props;
 
     // PDF/A-1 requires PDF 1.4; PDF/A-2/3 require PDF 1.7. pdfkit defaults
@@ -89,6 +90,10 @@ const pdf = (initialValue) => {
     if (pageMode) {
       ctx._root.data.PageMode = upperFirst(pageMode);
     }
+
+    attachments.forEach(({ src, ...options }) => {
+      ctx.file(src, options);
+    });
 
     const layout = await layoutDocument(container.document, fontStore);
     const fileStream = renderPDF(ctx, layout);

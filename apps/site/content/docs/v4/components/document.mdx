@@ -26,6 +26,7 @@ This component represents the PDF document itself. It _must_ be the root of your
 | ownerPassword | Sets an owner password on the document. Owner password is required for setting permissions | _String_ | _undefined_ |
 | userPassword | Sets a user password on the document. When set, viewers will ask for the password before opening the file | _String_ | _undefined_ |
 | permissions | Defines document permissions. Requires `ownerPassword` to be set. [See more](/docs/v4/components/document#permissions-type) | [Permissions](/docs/v4/components/document#permissions-type) | _undefined_ |
+| attachments | Embeds files in the document. [See more](/docs/v4/components/document#attachment-type) | [Attachment[]](/docs/v4/components/document#attachment-type) | _undefined_ |
 | onRender   | Callback after document renders. Receives document blob argument in web |                                _Function_ |   _undefined_ |
 
 ### PageMode type
@@ -55,6 +56,39 @@ This component represents the PDF document itself. It _must_ be the root of your
 | PDF/A-3b   |    PDF/A-3 level B conformance          |
 
 Only b-level (visual appearance) conformance is supported. PDF/A requires every font to be embedded, so register your own fonts with `Font.register` — documents using the built-in standard 14 fonts will not fully validate.
+
+### Attachment type
+
+`attachments` prop accepts an array of files to embed in the document. Viewers list them in their attachments panel, which `pageMode="useAttachments"` opens by default.
+
+| Value        |                                              Description                                              |
+|--------------|:-----------------------------------------------------------------------------------------------------:|
+| src          |  File contents as a `Uint8Array` or `ArrayBuffer`, a base64 data URI, or a file path (Node only)      |
+| name         |                                 File name shown by viewers. Required                                  |
+| type         |                 MIME type of the file. Defaults to the data URI's type, if any                        |
+| description  |                                     Description shown by viewers                                      |
+| hidden       |                  Embeds the file without listing it in the attachments panel                          |
+| creationDate |                                       Creation date of the file                                       |
+| modifiedDate |                                     Modification date of the file                                     |
+| relationship | How the file relates to the document: `Alternative`, `Data`, `Source`, `Supplement` or `Unspecified` (default) |
+
+```jsx
+<Document
+  pageMode="useAttachments"
+  attachments={[
+    {
+      src: new TextEncoder().encode(JSON.stringify(data)),
+      name: 'data.json',
+      type: 'application/json',
+      description: 'Data used to generate this report',
+    },
+  ]}
+>
+  <Page>...</Page>
+</Document>
+```
+
+PDF/A-1 does not allow embedded files and PDF/A-2 only allows embedding PDF/A files, so combine `attachments` with `conformance="PDF/A-3"` to attach other files to an archival document. PDF/A-3 also requires every attachment to have a MIME type, set with `type` or taken from a data URI.
 
 ### Permissions type
 

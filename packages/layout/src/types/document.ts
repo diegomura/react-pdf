@@ -1,4 +1,5 @@
 import * as P from '@react-pdf/primitives';
+import { Attachment } from '@react-pdf/types';
 
 import { PageNode, SafePageNode } from './page';
 import { YogaInstance } from './base';
@@ -62,6 +63,7 @@ export type DocumentProps = {
   ownerPassword?: string;
   userPassword?: string;
   permissions?: Permissions;
+  attachments?: Attachment[];
   onRender?: (props: OnRenderProps) => any;
 };
 

@@ -7,3 +7,19 @@ export type PDFConformance =
   | 'PDF/A-2b'
   | 'PDF/A-3'
   | 'PDF/A-3b';
+
+export type Attachment = {
+  src: string | Uint8Array | ArrayBuffer;
+  name: string;
+  type?: string;
+  description?: string;
+  hidden?: boolean;
+  creationDate?: Date;
+  modifiedDate?: Date;
+  relationship?:
+    | 'Alternative'
+    | 'Data'
+    | 'Source'
+    | 'Supplement'
+    | 'Unspecified';
+};

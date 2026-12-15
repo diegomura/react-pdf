@@ -23,6 +23,24 @@ const TestDocument = ({ onRender }) => {
 };
 
 describe('node', () => {
+  test('should notify only the PDF instance that changed', () => {
+    const first = ReactPDF.pdf();
+    const second = ReactPDF.pdf();
+    const onFirstChange = vi.fn();
+    const onSecondChange = vi.fn();
+
+    first.on('change', onFirstChange);
+    second.on('change', onSecondChange);
+
+    first.updateContainer(<TestDocument />);
+    expect(onFirstChange).toHaveBeenCalledTimes(1);
+    expect(onSecondChange).not.toHaveBeenCalled();
+
+    second.updateContainer(<TestDocument />);
+    expect(onFirstChange).toHaveBeenCalledTimes(1);
+    expect(onSecondChange).toHaveBeenCalledTimes(1);
+  });
+
   test('should render to string', async () => {
     const document = await ReactPDF.renderToString(<TestDocument />);
 

@@ -24,17 +24,21 @@ import {
 import { PageCtx } from './types';
 
 // Page totals only exist once every page is counted, so documents with
-// dynamic nodes paginate twice: round one with just the running pageNumber,
-// round two with the full picture. Legacy froze round one's partition and
-// relayouted instead; re-running is simpler and sizes rarely change.
-type Totals = { totalPages: number; subTotals: number[] } | null;
+// dynamic nodes paginate at least twice: round one with just the running
+// pageNumber, the next ones with the full picture. Legacy froze round one's
+// partition and relayouted instead; re-running is simpler and sizes rarely
+// change.
+type Totals = { totalPages: number; subTotals: number[] };
 
 // Document-wide dependencies, constant for a whole pagination round. Per-page
 // numbering travels separately, baked into a props factory.
 type Ctx = {
-  totals: Totals;
+  totals: Totals | null;
   fontStore: FontStore;
   yoga: YogaInstance;
+  // Per source page: whether its second-to-last output page also keeps room for
+  // the last one's chrome. Only set when page counts don't settle.
+  reserveLast?: boolean[];
 };
 
 // Walk from `root` to `target` accumulating parent-relative tops and lefts
@@ -96,6 +100,7 @@ const splitPage = (
   page: SafePageNode,
   props: PageCtx['props'],
   { fontStore, yoga }: Ctx,
+  reserveLast = false,
 ): SafePageNode[] => {
   const template: PageLayout | undefined = (page.props as any)?.layout;
   const box = { ...page.box, height: page.style.height as number };
@@ -110,13 +115,31 @@ const splitPage = (
       renderDynamic(pageProps, node),
     );
 
-  const measureRegion = (pageNumber: number) => {
-    const nodes = instantiate(props(pageNumber), [probeElement() as any]);
+  const measure = (pageProps: DynamicPageProps) => {
+    const nodes = instantiate(pageProps, [probeElement() as any]);
     const fake = { ...page, box, children: nodes };
     const laid = relayoutPage(fake as any, fontStore, yoga) as SafePageNode;
     const probe = findProbe(laid)!;
 
     return absoluteBox(laid, probe)!;
+  };
+
+  const measureRegion = (pageNumber: number) => {
+    const pageProps = props(pageNumber);
+    const region = measure(pageProps);
+    const { totalPages, subPageTotalPages } = pageProps;
+
+    if (!reserveLast || !totalPages || !subPageTotalPages) return region;
+    if (pageNumber !== subPageTotalPages - 1) return region;
+
+    // With one page less, this page would be the last one
+    const asLast = measure({
+      ...pageProps,
+      totalPages: totalPages - 1,
+      subPageTotalPages: subPageTotalPages - 1,
+    });
+
+    return { ...region, height: Math.min(region.height, asLast.height) };
   };
 
   const wrap = page.props?.wrap !== false;
@@ -173,7 +196,7 @@ const paginateDocument = (root: SafeDocumentNode, ctx: Ctx) => {
       subPageTotalPages: totals?.subTotals[index],
     });
 
-    const pages = splitPage(page, props, ctx);
+    const pages = splitPage(page, props, ctx, ctx.reserveLast?.[index]);
 
     subTotals.push(pages.length);
     offset += pages.length;
@@ -192,11 +215,22 @@ const needsTotalsRound = (root: SafeDocumentNode) =>
       hasDynamic(page as unknown as SafeNode) || (page.props as any)?.layout,
   );
 
+const toTotals = (subTotals: number[]): Totals => ({
+  totalPages: subTotals.reduce((acc, count) => acc + count, 0),
+  subTotals,
+});
+
+const sameTotals = (a: Totals, b: Totals) =>
+  a.subTotals.every((count, index) => count === b.subTotals[index]);
+
 /**
  * Splits every page into output pages: content keeps its first-pass
  * measurements, the engine packs it into each page's flow region, and each
  * output page renders its layout around the fragments that landed on it.
- * Runs a second round when something reads totalPages.
+ *
+ * When something reads totalPages, rounds run until the page counts match the
+ * ones they were given: what depends on totalPages can change the room left for
+ * content, hence the page counts themselves.
  *
  * @param root - Document node
  * @param fontStore - Font store
@@ -211,13 +245,39 @@ const resolvePagination = (
 
   if (!needsTotalsRound(root)) return round1.root;
 
-  const totals: Totals = {
-    totalPages: round1.root.children.length,
-    subTotals: round1.subTotals,
-  };
+  const tried: Totals[] = [];
 
-  const ctx2 = { ...ctx1, totals };
-  return paginateDocument(root, ctx2).root;
+  let totals = toTotals(round1.subTotals);
+  let cycleStart = -1;
+
+  while (cycleStart === -1) {
+    tried.push(totals);
+
+    const round = paginateDocument(root, { ...ctx1, totals });
+    const next = toTotals(round.subTotals);
+
+    if (sameTotals(next, totals)) return round.root;
+
+    cycleStart = tried.findIndex((seen) => sameTotals(seen, next));
+    totals = next;
+  }
+
+  // Counts can cycle forever: the last page's chrome pushes content to a new
+  // page, which frees that room again. Settle on the longest counts, and make
+  // the overflow land on the last page by reserving room on the one before.
+  const cycle = tried.slice(cycleStart);
+  const longest = cycle[0].subTotals.map((_, index) =>
+    Math.max(...cycle.map(({ subTotals }) => subTotals[index])),
+  );
+  const reserveLast = longest.map((count, index) =>
+    cycle.some(({ subTotals }) => subTotals[index] !== count),
+  );
+
+  return paginateDocument(root, {
+    ...ctx1,
+    totals: toTotals(longest),
+    reserveLast,
+  }).root;
 };
 
 export default resolvePagination;

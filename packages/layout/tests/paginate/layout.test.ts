@@ -320,6 +320,116 @@ describe('template pages', () => {
   });
 });
 
+describe('chrome depending on totalPages', () => {
+  const ROW = 50;
+  const FOOTER = 30;
+
+  // Pages fit 5 rows, or 4 rows and the footer
+  const pageStyle = { width: 100, height: 100 };
+
+  const rows = (count: number) =>
+    Array.from({ length: count }, () => ({
+      ...instance({ width: ROW, height: 20 }),
+      props: { wrap: false },
+    }));
+
+  const footerWhen =
+    (isLast: (props: any) => boolean, seen: any[] = []) =>
+    (props: any, children: any[]) => {
+      seen.push(props.totalPages);
+
+      return isLast(props)
+        ? [...children, view({ width: FOOTER, height: 20 })]
+        : children;
+    };
+
+  const lastPage = ({ pageNumber, totalPages }: any) =>
+    pageNumber === totalPages;
+
+  // Reserves the footer's room while the total is unknown
+  const lastPageOrUnknown = ({ pageNumber, totalPages }: any) =>
+    pageNumber === (totalPages ?? pageNumber);
+
+  const summary = (pages: SafePageNode[]) =>
+    pages.map((page) => ({
+      rows: boxes(page).filter((b) => b.width === ROW).length,
+      footer: boxes(page).some((b) => b.width === FOOTER),
+    }));
+
+  test('keeps two rounds when the count is right away stable', async () => {
+    const seen: any[] = [];
+    const pages = await run(pageStyle, rows(7), {
+      layout: footerWhen(lastPage, seen),
+    });
+
+    expect(summary(pages)).toEqual([
+      { rows: 5, footer: false },
+      { rows: 2, footer: true },
+    ]);
+    expect([...new Set(seen)]).toEqual([undefined, 2]);
+  });
+
+  test('runs another round when the document gets shorter', async () => {
+    const seen: any[] = [];
+    const pages = await run(pageStyle, rows(9), {
+      layout: footerWhen(lastPageOrUnknown, seen),
+    });
+
+    expect(summary(pages)).toEqual([
+      { rows: 5, footer: false },
+      { rows: 4, footer: true },
+    ]);
+    expect(seen[seen.length - 1]).toBe(2);
+  });
+
+  test.each([
+    ['===', lastPage],
+    ['=== or unknown', lastPageOrUnknown],
+  ])('settles when the count cycles (%s)', async (_, isLast) => {
+    const seen: any[] = [];
+    const layout = footerWhen(isLast, seen);
+
+    // 1 page with the footer overflows, 2 pages without it fit in 1
+    expect(summary(await run(pageStyle, rows(5), { layout }))).toEqual([
+      { rows: 4, footer: false },
+      { rows: 1, footer: true },
+    ]);
+    expect(seen[seen.length - 1]).toBe(2);
+
+    expect(summary(await run(pageStyle, rows(10), { layout }))).toEqual([
+      { rows: 5, footer: false },
+      { rows: 4, footer: false },
+      { rows: 1, footer: true },
+    ]);
+    expect(seen[seen.length - 1]).toBe(3);
+  });
+
+  test('only reserves room in the source pages that cycle', async () => {
+    const layout = footerWhen(lastPage);
+    const root = await doc(pageStyle, rows(10), { layout });
+
+    root.children.push({
+      type: 'PAGE',
+      props: { layout },
+      style: pageStyle,
+      children: rows(5),
+    });
+
+    const laid = resolveDimensions(
+      resolvePageTemplates(root as any) as any,
+      fontStore,
+    );
+    const pages = resolvePagination(laid, fontStore).children;
+
+    expect(summary(pages as SafePageNode[])).toEqual([
+      { rows: 5, footer: false },
+      { rows: 5, footer: false },
+      { rows: 4, footer: false },
+      { rows: 1, footer: true },
+    ]);
+  });
+});
+
 describe('in-flow fixed', () => {
   test('a fixed header repeats at the top of every page through the stream', async () => {
     const pages = await run({ width: 100, height: 100 }, [

@@ -103,6 +103,20 @@ describe('layoutEngine', () => {
     expect(codePoints).toEqual([[97], [32], [98]]);
   });
 
+  test('should keep leading spaces at the start of a paragraph', () => {
+    const result = layout('   a\n  b');
+
+    expect(result[0][0].box.x).toBe(0);
+    expect(result[1][0].box.x).toBe(0);
+  });
+
+  test('should ignore leading spaces of wrapped lines', () => {
+    const result = layout('aaaa  bbbb', { width: 30 });
+    const secondLine = result[0][1];
+
+    expect(secondLine.box.x).toBeLessThan(0);
+  });
+
   test('should produce positive xAdvance for all visible glyphs', () => {
     const result = layout('Hello');
     const positions = getPositions(result);

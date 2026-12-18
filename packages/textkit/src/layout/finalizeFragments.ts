@@ -23,8 +23,9 @@ const removeNewLine = (line: AttributedString) => {
   return last(line.string) === '\n' ? dropLast(line) : line;
 };
 
-const getOverflowLeft = (line: AttributedString) => {
-  return leadingOffset(line) + (line.overflowLeft || 0);
+const getOverflowLeft = (line: AttributedString, isFirstLine: boolean) => {
+  const offset = isFirstLine ? 0 : leadingOffset(line);
+  return offset + (line.overflowLeft || 0);
 };
 
 const getOverflowRight = (line: AttributedString) => {
@@ -32,20 +33,25 @@ const getOverflowRight = (line: AttributedString) => {
 };
 
 /**
- * Ignore whitespace at the start and end of a line for alignment
+ * Ignore whitespace around line breaks for alignment
  *
- * @param line
- * @returns Line
+ * @param isFirstLine - Whether the line is the first of its paragraph
  */
-const adjustOverflow = (line: AttributedString): AttributedString => {
-  const overflowLeft = getOverflowLeft(line);
-  const overflowRight = getOverflowRight(line);
+const adjustOverflow = (isFirstLine: boolean) => {
+  /**
+   * @param line - Line
+   * @returns Line
+   */
+  return (line: AttributedString): AttributedString => {
+    const overflowLeft = getOverflowLeft(line, isFirstLine);
+    const overflowRight = getOverflowRight(line);
 
-  const x = line.box.x - overflowLeft;
-  const width = line.box.width + overflowLeft + overflowRight;
-  const box = Object.assign({}, line.box, { x, width });
+    const x = line.box.x - overflowLeft;
+    const width = line.box.width + overflowLeft + overflowRight;
+    const box = Object.assign({}, line.box, { x, width });
 
-  return Object.assign({}, line, { box, overflowLeft, overflowRight });
+    return Object.assign({}, line, { box, overflowLeft, overflowRight });
+  };
 };
 
 /**
@@ -130,7 +136,7 @@ const finalizeBlock = (engines: Engines, options: LayoutOptions) => {
       finalizeLine,
       engines.textDecoration(),
       justifyLine(engines, options, align),
-      adjustOverflow,
+      adjustOverflow(index === 0),
       removeNewLine,
     )(line);
   };

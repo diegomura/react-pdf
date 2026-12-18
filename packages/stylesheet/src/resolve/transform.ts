@@ -6,10 +6,9 @@ import { Container, Style, StyleKey, Transform } from '../types';
 const parse = (transformString: string) => {
   const transforms = transformString.trim().split(/\)[ ,]|\)/);
 
-  // Handle "initial", "inherit", "unset".
-  if (transforms.length === 1) {
-    return [[transforms[0], true]];
-  }
+  // Keywords like "none", "initial" or "unset", and empty strings, have no
+  // operations to apply.
+  if (transforms.length === 1) return [];
 
   const parsed = [];
 

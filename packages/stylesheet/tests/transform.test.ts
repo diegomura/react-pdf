@@ -623,6 +623,21 @@ describe('resolve stylesheet transform', () => {
     ]);
   });
 
+  test.each(['none', 'initial', 'unset', '', ' none '])(
+    'should resolve transform keyword %j to no operations',
+    (value) => {
+      const style = resolveStyle({ transform: value });
+
+      expect(style.transform).toEqual([]);
+    },
+  );
+
+  test('should resolve gradient transform none to no operations', () => {
+    const style = resolveStyle({ gradientTransform: 'none' });
+
+    expect(style.gradientTransform).toEqual([]);
+  });
+
   // This can happen when transform get's parsed as prop and then again on an SVG node
   test('should leave parsed tranform value as is', () => {
     const style = resolveStyle({

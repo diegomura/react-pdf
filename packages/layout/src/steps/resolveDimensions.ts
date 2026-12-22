@@ -57,6 +57,7 @@ import measureSvg from '../svg/measureSvg';
 import measureText from '../text/measureText';
 import measureImage from '../image/measureImage';
 import measureCanvas from '../canvas/measureCanvas';
+import createScope, { YogaScope } from '../yoga/createScope';
 import {
   Box,
   SafeDocumentNode,
@@ -138,23 +139,23 @@ const insertYogaNodes = (parent) => (child) => {
   return child;
 };
 
-const setMeasureFunc = (node, page, fontStore) => {
+const setMeasureFunc = (node, page, fontStore, scope: YogaScope) => {
   const { yogaNode } = node;
 
   if (isText(node)) {
-    yogaNode.setMeasureFunc(measureText(page, node, fontStore));
+    scope.setMeasureFunc(yogaNode, measureText(page, node, fontStore));
   }
 
   if (isImage(node)) {
-    yogaNode.setMeasureFunc(measureImage(page, node));
+    scope.setMeasureFunc(yogaNode, measureImage(page, node));
   }
 
   if (isCanvas(node)) {
-    yogaNode.setMeasureFunc(measureCanvas(page, node));
+    scope.setMeasureFunc(yogaNode, measureCanvas(page, node));
   }
 
   if (isSvg(node)) {
-    yogaNode.setMeasureFunc(measureSvg(page, node));
+    scope.setMeasureFunc(yogaNode, measureSvg(page, node));
   }
 
   return node;
@@ -176,9 +177,9 @@ const isLayoutElement = (node) =>
  * @returns Create yoga nodes
  */
 const createYogaNodes =
-  (page: SafePageNode, fontStore: FontStore, yoga: YogaInstance) =>
+  (page: SafePageNode, fontStore: FontStore, scope: YogaScope) =>
   (node: SafeNode) => {
-    const yogaNode = yoga.node.create();
+    const yogaNode = scope.createNode();
 
     const result = Object.assign({}, node, { yogaNode });
 
@@ -187,13 +188,13 @@ const createYogaNodes =
     if (isLayoutElement(node) && node.children) {
       const resolveChild = compose(
         insertYogaNodes(yogaNode),
-        createYogaNodes(page, fontStore, yoga),
+        createYogaNodes(page, fontStore, scope),
       );
 
       result.children = node.children.map(resolveChild);
     }
 
-    setMeasureFunc(result, page, fontStore);
+    setMeasureFunc(result, page, fontStore, scope);
 
     return result;
   };
@@ -201,11 +202,11 @@ const createYogaNodes =
 /**
  * Performs yoga calculation
  *
- * @param page - Page node
- * @returns Page node
+ * @param scope - Yoga scope
+ * @returns Page layout calculator
  */
-const calculateLayout = (page: SafePageNode) => {
-  page.yogaNode.calculateLayout();
+const calculateLayout = (scope: YogaScope) => (page: SafePageNode) => {
+  scope.calculateLayout(page.yogaNode);
   return page;
 };
 
@@ -254,17 +255,6 @@ const destroyYogaNodes = (node: SafeNode): SafeNode => {
 };
 
 /**
- * Free yoga node from document tree
- *
- * @param node
- * @returns Node without yoga node
- */
-const freeYogaNodes = (node: SafeNode) => {
-  if (node.yogaNode) node.yogaNode.freeRecursive();
-  return node;
-};
-
-/**
  * Calculates page object layout using Yoga.
  * Takes node values from 'box' and 'style' attributes, and persist them back into 'box'
  * Destroy yoga values at the end.
@@ -279,13 +269,18 @@ export const resolvePageDimensions = (
 ) => {
   if (isNil(page)) return null;
 
-  return compose(
-    destroyYogaNodes,
-    freeYogaNodes,
-    persistDimensions,
-    calculateLayout,
-    createYogaNodes(page, fontStore, yoga),
-  )(page);
+  const scope = createScope(yoga);
+
+  try {
+    return compose(
+      destroyYogaNodes,
+      persistDimensions,
+      calculateLayout(scope),
+      createYogaNodes(page, fontStore, scope),
+    )(page);
+  } finally {
+    scope.free();
+  }
 };
 
 /**

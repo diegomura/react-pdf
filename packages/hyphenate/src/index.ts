@@ -2,6 +2,9 @@ const SOFT_HYPHEN = '­';
 
 const MIN_WORD_LENGTH = 5;
 
+// Hyphenators live as long as the process, so unique words would pile up.
+const CACHE_LIMIT = 10000;
+
 // Same split the pattern sets assume: whitespace and ASCII punctuation end a
 // word, everything else (accents included) is a letter.
 const NON_LETTER = /\s|[!-@[-`{-~–-‼]/;
@@ -265,6 +268,8 @@ const createHyphenator = (source: Patterns): Hyphenator => {
     if (cached) return cached;
 
     const parts = splitToken(word);
+
+    if (cache.size >= CACHE_LIMIT) cache.clear();
 
     cache.set(word, parts);
 

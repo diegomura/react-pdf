@@ -62,6 +62,18 @@ describe('hyphenate', () => {
     );
   });
 
+  test('should not cache an unlimited number of words', () => {
+    const hyphenator = createHyphenator(enUs);
+    const first = hyphenator.syllables('extraordinary');
+
+    expect(hyphenator.syllables('extraordinary')).toBe(first);
+
+    for (let i = 0; i < 10000; i += 1) hyphenator.syllables(`word${i}`);
+
+    expect(hyphenator.syllables('extraordinary')).not.toBe(first);
+    expect(hyphenator.syllables('extraordinary')).toEqual(first);
+  });
+
   test('should keep languages independent', () => {
     expect(english.syllables('national')).toEqual(['na', 'tion', 'al']);
     expect(spanish.syllables('national')).toEqual(['na', 'tio', 'nal']);

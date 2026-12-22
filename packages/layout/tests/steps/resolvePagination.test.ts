@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import FontStore from '@react-pdf/font';
 
 import { loadYoga } from '../../src/yoga';
 import resolvePagination from '../../src/steps/resolvePagination';
 import resolveDimensions from '../../src/steps/resolveDimensions';
-import { SafeDocumentNode } from '../../src/types';
+import { SafeDocumentNode, SafeNode } from '../../src/types';
 
 const fontStore = new FontStore();
 
@@ -593,5 +593,104 @@ describe('pagination step', () => {
 
     expect(content).toBe('before NESTED');
     expect(text.box.height).toBeGreaterThan(0);
+  });
+
+  describe('content taller than a page', () => {
+    const view = (style: SafeNode['style'], children: SafeNode[] = []) =>
+      ({ type: 'VIEW', props: {}, style, children }) as SafeNode;
+
+    const paginatePage = async (
+      children: SafeNode[],
+      style: SafeNode['style'] = {},
+    ) => {
+      const layout = calcLayout({
+        type: 'DOCUMENT',
+        yoga: await loadYoga(),
+        props: {},
+        children: [
+          {
+            type: 'PAGE',
+            props: {},
+            style: { width: 100, height: 100, ...style },
+            children,
+          },
+        ],
+      } as SafeDocumentNode);
+
+      return layout.children.map((page) =>
+        page.children!.map((child) => [child.box!.top, child.box!.height]),
+      );
+    };
+
+    test.each([
+      ['minHeight', { minHeight: 250 }],
+      ['paddingBottom', { paddingBottom: 250 }],
+      ['aspectRatio', { aspectRatio: 0.4 }],
+      ['minHeight with aspectRatio', { minHeight: 250, aspectRatio: 0.4 }],
+    ])('should split %s between pages', async (_, style) => {
+      const pages = await paginatePage([view(style), view({ height: 20 })]);
+
+      expect(pages).toEqual([
+        [[0, 100]],
+        [[0, 100]],
+        [
+          [0, 50],
+          [50, 20],
+        ],
+      ]);
+    });
+
+    test('should split text minHeight between pages', async () => {
+      const text = {
+        type: 'TEXT',
+        props: {},
+        style: { minHeight: 250 },
+        children: [{ type: 'TEXT_INSTANCE', value: 'hello' }],
+      } as SafeNode;
+
+      const pages = await paginatePage([text, view({ height: 20 })]);
+
+      expect(pages).toEqual([
+        [[0, 100]],
+        [[0, 100]],
+        [
+          [0, 50],
+          [50, 20],
+        ],
+      ]);
+    });
+
+    test('should split marginTop between pages', async () => {
+      const pages = await paginatePage([view({ marginTop: 250, height: 20 })]);
+
+      expect(pages).toEqual([[], [], [[50, 20]]]);
+    });
+
+    test.each([
+      ['the page has no room for content', [view({ height: 20 })], 60],
+      [
+        'the remaining content grows on each page',
+        [
+          view({ flexWrap: 'wrap' }, [
+            view({ height: '67%', flexGrow: 2 }),
+            view({ minHeight: '83%', marginBottom: 80 }, [
+              view({ paddingBottom: 150, flexGrow: 2 }),
+            ]),
+          ]),
+        ],
+        0,
+      ],
+    ])('should stop and warn when %s', async (_, children, padding) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const pages = await paginatePage(children, {
+        paddingTop: padding,
+        paddingBottom: padding,
+      });
+
+      expect(pages.length).toBeLessThan(5);
+      expect(warn).toHaveBeenCalledOnce();
+
+      warn.mockRestore();
+    });
   });
 });

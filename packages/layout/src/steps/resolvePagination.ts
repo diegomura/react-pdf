@@ -3,8 +3,10 @@ import { castArray, omit } from '@react-pdf/fns';
 import FontStore from '@react-pdf/font';
 
 import isFixed from '../node/isFixed';
+import hasProgressed from '../node/hasProgressed';
 import splitText from '../text/splitText';
 import splitNode from '../node/splitNode';
+import splitTallSizes from '../node/splitTallSizes';
 import canNodeWrap from '../node/getWrap';
 import getWrapArea from '../page/getWrapArea';
 import getContentArea from '../page/getContentArea';
@@ -45,6 +47,12 @@ const warnUnavailableSpace = (node: SafeNode) => {
   );
 };
 
+const warnEndlessPage = (pageNumber: number) => {
+  console.warn(
+    `Content of page ${pageNumber} can't be split between pages, so it's cut at the end of the page`,
+  );
+};
+
 const splitNodes = (height: number, contentArea: number, nodes: SafeNode[]) => {
   const currentChildren: SafeNode[] = [];
   const nextChildren: SafeNode[] = [];
@@ -75,7 +83,15 @@ const splitNodes = (height: number, contentArea: number, nodes: SafeNode[]) => {
 
     if (isOutside) {
       const box = Object.assign({}, child.box, { top: child.box.top - height });
-      const next = Object.assign({}, child, { box });
+      // A margin taller than the page continues on the next one
+      const style =
+        child.box.marginTop > contentArea
+          ? {
+              ...child.style,
+              marginTop: Math.min(child.box.marginTop, box.top),
+            }
+          : child.style;
+      const next = Object.assign({}, child, { box, style });
       nextChildren.push(next);
       continue;
     }
@@ -154,8 +170,22 @@ const splitView = (node: SafeNode, height: number, contentArea: number) => {
   ];
 };
 
-const split = (node: SafeNode, height: number, contentArea: number) =>
-  isText(node) ? splitText(node, height) : splitView(node, height, contentArea);
+const split = (node: SafeNode, height: number, contentArea: number) => {
+  const [current, next] = isText(node)
+    ? splitText(node, height)
+    : splitView(node, height, contentArea);
+
+  const [currentSizes, nextSizes] = splitTallSizes(
+    node,
+    height - getTop(node),
+    contentArea,
+  );
+
+  return [
+    { ...current, style: { ...current.style, ...currentSizes } },
+    { ...next, style: { ...next.style, ...nextSizes } },
+  ] as SafeNode[];
+};
 
 const shouldResolveDynamicNodes = (node: SafeNode) => {
   const children = node.children || [];
@@ -283,21 +313,21 @@ const paginate = (
 
   if (page.props?.wrap === false) return [page];
 
-  let splittedPage = splitPage(page, pageNumber, fontStore, yoga);
+  const pages: SafePageNode[] = [];
+  let remaining = page;
 
-  const pages = [splittedPage[0]];
-  let nextPage = splittedPage[1];
+  while (remaining) {
+    const number = pageNumber + pages.length;
+    const [current, next] = splitPage(remaining, number, fontStore, yoga);
 
-  while (nextPage !== null) {
-    splittedPage = splitPage(
-      nextPage,
-      pageNumber + pages.length,
-      fontStore,
-      yoga,
-    );
+    if (next && !hasProgressed(remaining, next)) {
+      warnEndlessPage(number);
+      pages.push(remaining);
+      break;
+    }
 
-    pages.push(splittedPage[0]);
-    nextPage = splittedPage[1];
+    pages.push(current);
+    remaining = next;
   }
 
   return pages;

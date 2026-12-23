@@ -2,21 +2,13 @@ import * as P from '@react-pdf/primitives';
 
 import { SafeDocumentNode, SafeNode } from '../types';
 
-const getZIndex = (node: SafeNode) => node.style.zIndex;
+const getZIndex = (node: SafeNode) => node.style.zIndex || 0;
 
 const shouldSort = (node: SafeNode) =>
   node.type !== P.Document && node.type !== P.Svg;
 
-const sortZIndex = (a: SafeNode, b: SafeNode) => {
-  const za = getZIndex(a);
-  const zb = getZIndex(b);
-
-  if (!za && !zb) return 0;
-  if (!za) return 1;
-  if (!zb) return -1;
-
-  return zb - za;
-};
+// Children are painted in order, so the highest zIndex has to come last
+const sortZIndex = (a: SafeNode, b: SafeNode) => getZIndex(a) - getZIndex(b);
 
 /**
  * Sort children by zIndex value

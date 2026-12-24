@@ -25,6 +25,8 @@ export interface ColumnItem {
   repeat?: boolean;
   data?: unknown;
   children: Item[];
+  /** As tall as the row it's in, so it lasts for as many pages. */
+  stretched?: boolean;
 }
 
 export interface RowItem {

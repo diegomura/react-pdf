@@ -16,6 +16,25 @@ import {
 } from '../types';
 import { CONTINUE, DECLINE, DONE } from '../step';
 
+interface RowPart {
+  placed: PlacedItem;
+  remaining: Fragment | null;
+}
+
+// A stretched cell out of children goes on, empty, for as long as its row:
+// dropping it would move the cells next to it into its place.
+const stretch = (part: RowPart, height: number): RowPart => {
+  const { placed, remaining } = part;
+  const { item } = placed;
+
+  if (remaining || !isColumn(item) || !item.stretched) return part;
+
+  return {
+    placed: { ...placed, height, part: { ...placed.part, isLast: false } },
+    remaining: { item, isFirst: false, children: [] },
+  };
+};
+
 // Place every row child side by side at y=0. A break is one horizontal cut
 // through all children at `height`: each keeps what fits above the line, and
 // only children with leftovers reappear in the continuation. Returns null
@@ -27,8 +46,7 @@ export const place = (
   canForce = false,
   contentAbove = false,
 ): FillResult | null => {
-  const placed: PlacedItem[] = [];
-  const remaining: Fragment[] = [];
+  const parts: RowPart[] = [];
 
   for (const childFragment of rowFragment.children) {
     const child = childFragment.item;
@@ -48,23 +66,27 @@ export const place = (
       // fixed by breaking — the whole row has to move.
       if (broke && inner.placed.length === 0) return null;
 
-      placed.push({
+      const placed = {
         item: child,
         y: 0,
         height: broke ? height : reach(inner.placed),
         part: { isFirst, isLast: !broke },
         children: inner.placed,
-      });
+      };
 
-      if (broke) {
-        const repeats = repeatFragments(childFragment, inner, contentAbove);
+      const repeats = broke
+        ? repeatFragments(childFragment, inner, contentAbove)
+        : [];
 
-        remaining.push({
-          item: child,
-          isFirst: false,
-          children: [...repeats, ...inner.remaining],
-        });
-      }
+      const remaining = broke
+        ? {
+            item: child,
+            isFirst: false,
+            children: [...repeats, ...inner.remaining],
+          }
+        : null;
+
+      parts.push({ placed, remaining });
 
       continue;
     }
@@ -76,26 +98,37 @@ export const place = (
 
       if (split === null) return null;
 
-      placed.push({
-        item: split.current,
-        y: 0,
-        height,
-        part: { isFirst, isLast: false },
+      parts.push({
+        placed: {
+          item: split.current,
+          y: 0,
+          height,
+          part: { isFirst, isLast: false },
+        },
+        remaining: { item: split.next, isFirst: false, children: [] },
       });
-      remaining.push({ item: split.next, isFirst: false, children: [] });
 
       continue;
     }
 
-    placed.push({
-      item: child,
-      y: 0,
-      height: fragmentHeight({ item: child, isFirst, children: [] }),
-      part: { isFirst, isLast: true },
+    parts.push({
+      placed: {
+        item: child,
+        y: 0,
+        height: fragmentHeight({ item: child, isFirst, children: [] }),
+        part: { isFirst, isLast: true },
+      },
+      remaining: null,
     });
   }
 
-  return { placed, remaining };
+  const broke = parts.some((part) => part.remaining !== null);
+  const aligned = broke ? parts.map((part) => stretch(part, height)) : parts;
+
+  return {
+    placed: aligned.map((part) => part.placed),
+    remaining: aligned.flatMap((part) => part.remaining ?? []),
+  };
 };
 
 // Place the row's children into the space left on the page. Declines when

@@ -1,6 +1,9 @@
 import { Item, LeafItem, SpacerItem } from '../types';
 import { ContainerNode, FlowNode, LazyNode, LeafNode } from './types';
 
+// Layouts add up in float32: space thinner than this is not really there.
+const NOISE = 0.001;
+
 const FORCE_BREAK: Item = { kind: 'penalty', type: 'force' };
 
 const FORBID_BREAK: Item = { kind: 'penalty', type: 'forbid' };
@@ -164,18 +167,22 @@ const itemsOf = (children: FlowNode[]): Item[] => {
 const rowOf = (node: ContainerNode): Item => {
   const flow = node.children.filter((child) => !isAbsolute(child));
 
+  const outerBottom = (child: FlowNode) => outerTop(child) + outerHeight(child);
+
+  const bodyBottom = Math.max(...flow.map(outerBottom));
+
   const cells = flow.map((child): Item => {
     const item = withFlags(child, toItem(child));
     const offset = outerTop(child) - edgeTop(node);
 
-    if (offset <= 0.001) return item;
+    if (offset > NOISE) {
+      return { kind: 'column', children: [space(offset), FORBID_BREAK, item] };
+    }
 
-    return { kind: 'column', children: [space(offset), FORBID_BREAK, item] };
+    return item.kind === 'column' && bodyBottom - outerBottom(child) <= NOISE
+      ? { ...item, stretched: true }
+      : item;
   });
-
-  const bodyBottom = Math.max(
-    ...flow.map((child) => outerTop(child) + outerHeight(child)),
-  );
 
   return withEdges(node, edgeTop(node), bodyBottom, [
     { kind: 'row', children: cells },

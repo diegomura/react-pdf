@@ -26,6 +26,13 @@ const fixedView = (style, children = []): any => ({
   children,
 });
 
+const unbreakable = (style): any => ({
+  type: 'VIEW',
+  props: { wrap: false },
+  style,
+  children: [],
+});
+
 const text = (value: string, style = {}): any => ({
   type: 'TEXT',
   props: {},
@@ -125,6 +132,21 @@ describe('paginate adapter parity with resolvePagination', () => {
     const { legacy, next } = await both({ width: 100, height: 100 }, [
       view({ height: 230 }, [view({ height: 20 })]),
       view({ height: 10 }),
+    ]);
+
+    expect(next).toEqual(legacy);
+  });
+
+  test('a short cell lasts as long as its row', async () => {
+    const { legacy, next } = await both({ width: 100, height: 100 }, [
+      view({ flexDirection: 'row' }, [
+        view({ width: 50 }, [view({ height: 20 })]),
+        view({ width: 50 }, [
+          unbreakable({ height: 60 }),
+          unbreakable({ height: 60 }),
+          unbreakable({ height: 60 }),
+        ]),
+      ]),
     ]);
 
     expect(next).toEqual(legacy);

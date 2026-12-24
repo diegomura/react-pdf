@@ -1,9 +1,7 @@
+import NOISE from '../noise';
 import space from '../item/space';
 import { Item, LeafItem } from '../types';
 import { ContainerNode, FlowNode, LazyNode, LeafNode } from './types';
-
-// Layouts add up in float32: space thinner than this is not really there.
-const NOISE = 0.001;
 
 const FORCE_BREAK: Item = { kind: 'penalty', type: 'force' };
 

@@ -1,3 +1,4 @@
+import NOISE from '../noise';
 import isRow from '../item/isRow';
 import restoreLazy from '../lazy/restore';
 import { DONE } from '../step';
@@ -27,8 +28,9 @@ const spillOntoOwnPage = (
   );
 
   if (isRow(item)) {
+    // No page follows for what doesn't place here, so rounding can't decide it.
     const placedChildren =
-      placeRow(fragment, height, state.pageNumber, true)?.placed ?? [];
+      placeRow(fragment, height + NOISE, state.pageNumber, true)?.placed ?? [];
 
     const placed = [
       {

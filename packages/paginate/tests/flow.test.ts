@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import createPaginator from '../src/paginator';
 import toItems from '../src/paginator/toItems';
@@ -289,6 +289,33 @@ describe('flow output', () => {
       data: 'parent',
       part: { isFirst: false, isLast: true },
       children: [{ data: 'b', box: { top: 0, height: 60 } }],
+    });
+  });
+
+  test('rounding does not drop content of a row taller than the page', () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+
+    const height = 0.7 + (77.5 + 50);
+    const inner: ContainerNode = {
+      box: box(0.7, 77.5 + 50),
+      direction: 'column',
+      children: [leaf(0, 77.5, { data: 'b' }), leaf(77.5, 50, { data: 'c' })],
+    };
+    const cell: ContainerNode = {
+      box: box(0, height),
+      direction: 'column',
+      children: [leaf(0, 0.7, { data: 'a' }), inner],
+    };
+    const row: ContainerNode = {
+      box: box(0, height),
+      direction: 'row',
+      children: [leaf(0, 105), cell],
+    };
+
+    const [placed] = createPaginator([row]).next(100);
+
+    expect(placed.children![1]).toMatchObject({
+      children: [{ data: 'a' }, { children: [{ data: 'b' }, { data: 'c' }] }],
     });
   });
 

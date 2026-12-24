@@ -31,6 +31,7 @@ export const styleGroups: { name: string; props: Prop[] }[] = [
       ['left'],
       ['zIndex'],
       ['overflow', 'hidden'],
+      ['boxDecorationBreak', 'slice · clone'],
       ['aspectRatio'],
       ['float', 'left · right · none'],
       ['clear', 'left · right · both · none'],

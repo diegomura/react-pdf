@@ -3,11 +3,17 @@ import type { FlowNode, LeafNode } from '@react-pdf/paginate';
 
 import getWrap from '../node/getWrap';
 import isFixed from '../node/isFixed';
+import isRow from '../node/isRow';
 import renderDynamic from '../node/renderDynamic';
 import relayoutPage from '../steps/relayoutPage';
+import getContentArea from '../page/getContentArea';
 import splitBox from '../node/splitBox';
-import { ZERO_BOTTOM_BOX, ZERO_TOP_BOX } from '../node/splitEdges';
+import clonesEdges from '../node/clonesEdges';
+import withoutClonedEdges from '../node/withoutClonedEdges';
+import getVerticalEdges from '../node/getVerticalEdges';
+import { getBottomCut, getTopCut } from '../node/splitEdges';
 import splitText from '../text/splitText';
+import heightAtLineIndex from '../text/heightAtLineIndex';
 import hasDynamic from '../node/hasDynamic';
 import isDynamic from '../node/isDynamic';
 import { SafeNode, SafePageNode, SafeTextNode } from '../types';
@@ -17,11 +23,6 @@ const isText = (node: SafeNode): node is SafeTextNode => node.type === P.Text;
 
 const isAbsolute = (node: SafeNode) => node.style?.position === 'absolute';
 
-const isRow = (node: SafeNode) => {
-  const direction = node.style?.flexDirection;
-  return direction === 'row' || direction === 'row-reverse';
-};
-
 // 'auto' margins are already baked into positions; only numbers count here.
 const numeric = (value: unknown): number =>
   typeof value === 'number' ? value : 0;
@@ -30,15 +31,18 @@ const boxHeight = (node: SafeNode) => node.box?.height || 0;
 
 const boxTop = (node: SafeNode) => node.box?.top || 0;
 
-const boxOf = (node: SafeNode): FlowNode['box'] => ({
-  top: boxTop(node),
-  height: boxHeight(node),
-  marginTop: numeric(node.box?.marginTop),
-  marginBottom: numeric(node.box?.marginBottom),
-  edgeTop: (node.box?.borderTopWidth || 0) + (node.box?.paddingTop || 0),
-  edgeBottom:
-    (node.box?.borderBottomWidth || 0) + (node.box?.paddingBottom || 0),
-});
+const boxOf = (node: SafeNode): FlowNode['box'] => {
+  const edges = getVerticalEdges(node);
+
+  return {
+    top: boxTop(node),
+    height: boxHeight(node),
+    marginTop: numeric(node.box?.marginTop),
+    marginBottom: numeric(node.box?.marginBottom),
+    edgeTop: edges.top,
+    edgeBottom: edges.bottom,
+  };
+};
 
 const flowChildren = (node: SafeNode): SafeNode[] =>
   (node.children || []).filter((child) => !isAbsolute(child));
@@ -54,18 +58,25 @@ const splitTextLeaf =
 
     if (!current.lines?.length || !next.lines?.length) return null;
 
+    const cloned = clonesEdges(node);
+    const topCut = getTopCut(cloned);
+    const bottomCut = getBottomCut(cloned);
+
     return [
-      leafOf({ ...current, box: { ...current.box, ...ZERO_BOTTOM_BOX } }),
-      leafOf({ ...next, box: { ...next.box, ...ZERO_TOP_BOX } }),
+      leafOf({ ...current, box: { ...current.box, ...bottomCut.box } }),
+      leafOf({ ...next, box: { ...next.box, ...topCut.box } }),
     ];
   };
 
 // A childless box still splits: its own height is cut and the edges that fall
-// inside the break are dropped.
+// inside the break are dropped or cloned.
 const splitBoxLeaf =
   (node: SafeNode): NonNullable<LeafNode['split']> =>
   (availHeight) => {
-    if (availHeight <= 0 || availHeight >= boxHeight(node)) return null;
+    const { top, bottom } = getVerticalEdges(node);
+    const minHeight = clonesEdges(node) ? top + bottom : 0;
+
+    if (availHeight <= minHeight || availHeight >= boxHeight(node)) return null;
 
     const [current, next] = splitBox(node, availHeight);
 
@@ -162,10 +173,36 @@ const containerOf = (node: SafeNode, ctx: PageCtx): FlowNode => ({
   id: node.type,
   data: node,
   direction: isRow(node) ? 'row' : 'column',
+  cloneEdges: clonesEdges(node),
   children: (node.children || []).map((child) =>
     withFlags(child, toItem(child, ctx)),
   ),
 });
+
+// Height of the lines that a page break can't separate
+const firstLinesHeight = (node: SafeTextNode) => {
+  const { orphans = 2, widows = 2 } = node.props;
+  const lines = node.lines || [];
+  const quantity = lines.length < orphans + widows ? lines.length : orphans;
+
+  return heightAtLineIndex(node, quantity);
+};
+
+// A container finds out while it fills up, but a leaf that can't be split
+// ends up whole on one page.
+const hasRoomForClones = (node: SafeNode, { page }: PageCtx) => {
+  const { top, bottom } = getVerticalEdges(node);
+  const room = getContentArea(page) - top - bottom;
+
+  return isText(node) ? firstLinesHeight(node) <= room : room > 0;
+};
+
+const leafWithin = (node: SafeNode, ctx: PageCtx): LeafNode =>
+  leafOf(
+    clonesEdges(node) && !hasRoomForClones(node, ctx)
+      ? withoutClonedEdges(node)
+      : node,
+  );
 
 type NodeKind = 'lazy' | 'leaf' | 'container';
 
@@ -192,7 +229,7 @@ const toItem = (node: SafeNode, ctx: PageCtx): FlowNode => {
     case 'lazy':
       return lazyOf(node, ctx);
     case 'leaf':
-      return leafOf(node);
+      return leafWithin(node, ctx);
     default:
       return containerOf(node, ctx);
   }

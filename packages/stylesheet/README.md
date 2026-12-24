@@ -446,6 +446,7 @@ type Style = {
   left?: number | string;
   zIndex?: number | string;
   overflow?: 'hidden';
+  boxDecorationBreak?: 'slice' | 'clone';
   aspectRatio?: number | string;
 
   // Colors

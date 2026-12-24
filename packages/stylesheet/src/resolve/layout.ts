@@ -7,6 +7,7 @@ import {
 const handlers = {
   aspectRatio: processNumberValue<'aspectRatio'>,
   bottom: processUnitValue<'bottom'>,
+  boxDecorationBreak: processNoopValue<'boxDecorationBreak'>,
   clear: processNoopValue<'clear'>,
   display: processNoopValue<'display'>,
   float: processNoopValue<'float'>,

@@ -56,6 +56,8 @@ export type BorderSafeStyle = BorderExpandedStyle & {
 
 export type BorderStyle = BorderShorthandStyle & BorderExpandedStyle;
 
+export type BoxDecorationBreak = 'slice' | 'clone';
+
 // Flexbox
 
 export type FlexboxShorthandStyle = {
@@ -247,6 +249,7 @@ export type ShapeOutside =
 export type LayoutStyle = {
   aspectRatio?: number | string;
   bottom?: number | string;
+  boxDecorationBreak?: BoxDecorationBreak;
   clear?: Clear;
   display?: Display;
   float?: Float;

@@ -1,16 +1,23 @@
 import lineIndexAtHeight from './lineIndexAtHeight';
 import heightAtLineIndex from './heightAtLineIndex';
+import clonesEdges from '../node/clonesEdges';
+import getVerticalEdges from '../node/getVerticalEdges';
+import { getBottomCut, getTopCut } from '../node/splitEdges';
 import { SafeTextNode } from '../types';
 
-const getLineBreak = (node: SafeTextNode, height: number) => {
+const getLineBreak = (
+  node: SafeTextNode,
+  height: number,
+  breakAnywhere: boolean,
+) => {
   const top = node.box?.top || 0;
   const widows = node.props.widows || 2;
   const orphans = node.props.orphans || 2;
   const linesQuantity = node.lines.length;
   const slicedLine = lineIndexAtHeight(node, height - top);
 
-  if (slicedLine === 0) {
-    return 0;
+  if (slicedLine === 0 || breakAnywhere) {
+    return slicedLine;
   }
 
   if (linesQuantity < orphans) {
@@ -33,25 +40,30 @@ const getLineBreak = (node: SafeTextNode, height: number) => {
 };
 
 // Also receives contentArea in case it's needed
-const splitText = (node: SafeTextNode, height: number) => {
-  const slicedLineIndex = getLineBreak(node, height);
-  const currentHeight = heightAtLineIndex(node, slicedLineIndex);
-  const nextHeight = node.box.height - currentHeight;
+const splitText = (
+  node: SafeTextNode,
+  height: number,
+  breakAnywhere = false,
+) => {
+  const cloned = clonesEdges(node);
+  const { top, bottom } = getVerticalEdges(node);
+  const edges = cloned ? top + bottom : 0;
+
+  const topCut = getTopCut(cloned);
+  const bottomCut = getBottomCut(cloned);
+
+  const slicedLineIndex = getLineBreak(node, height - edges, breakAnywhere);
+  const linesHeight = heightAtLineIndex(node, slicedLineIndex);
+  const currentHeight = linesHeight + edges;
+  const nextHeight = node.box.height - linesHeight;
 
   const current: SafeTextNode = Object.assign({}, node, {
     box: {
       ...node.box,
       height: currentHeight,
-      borderBottomWidth: 0,
+      ...(cloned ? {} : { borderBottomWidth: 0 }),
     },
-    style: {
-      ...node.style,
-      marginBottom: 0,
-      paddingBottom: 0,
-      borderBottomWidth: 0,
-      borderBottomLeftRadius: 0,
-      borderBottomRightRadius: 0,
-    },
+    style: { ...node.style, ...bottomCut.style },
     lines: node.lines.slice(0, slicedLineIndex),
     exclusions: undefined,
     wasSplit: true,
@@ -62,19 +74,13 @@ const splitText = (node: SafeTextNode, height: number) => {
       ...node.box,
       top: 0,
       height: nextHeight,
-      borderTopWidth: 0,
+      ...(cloned ? {} : { borderTopWidth: 0 }),
     },
-    style: {
-      ...node.style,
-      marginTop: 0,
-      paddingTop: 0,
-      borderTopWidth: 0,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-    },
+    style: { ...node.style, ...topCut.style },
     lines: node.lines.slice(slicedLineIndex),
     exclusions: undefined,
     wasSplit: true,
+    ...(cloned ? { isContinuation: true } : {}),
   });
 
   return [current, next];

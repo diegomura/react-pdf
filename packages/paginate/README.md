@@ -123,6 +123,7 @@ for content positioned outside the flow that should still ride with it.
   box: Box;
   children: FlowNode[];
   direction: 'row' | 'column';
+  cloneEdges?: boolean;
 }
 ```
 
@@ -134,6 +135,11 @@ page bottom on its own.
 A column whose children overlap vertically (flex-wrap into visual columns)
 is treated as an unsplittable leaf: its boxes no longer describe a vertical
 flow, so there is nowhere sane to break inside it.
+
+With `cloneEdges`, `edgeTop` and `edgeBottom` take their room from every page
+the container spans, not only from its first and last. Margins are never
+cloned. From the first page too short for content between the edges, they are
+no longer cloned.
 
 ### `LazyNode`
 
@@ -177,6 +183,7 @@ re-flow.
 {
   box: { top: number; height: number };
   part: { isFirst: boolean; isLast: boolean };
+  clonedEdges?: boolean;
   data?: unknown;
   children?: PlacedNode[];
 }
@@ -188,7 +195,10 @@ this page; a container that continues occupied through the page bottom, so
 split edges and backgrounds run to the page edge for free. `part` says
 whether this placement is the first and/or last fragment of its source node —
 the hook for drawing borders only where a container actually starts and ends,
-or suppressing a bookmark on continuations.
+or suppressing a bookmark on continuations. `clonedEdges` says that this
+placement has room for both edges, wherever it is in its source node. When the
+page ends inside the margin below such a node, `isLast` stays `false` although
+nothing of it follows.
 
 Spacing and synthetic wrappers dissolve into positions on the way out: the
 output contains only nodes you put in (or that your `split`/`materialize`

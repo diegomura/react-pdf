@@ -34,6 +34,8 @@ export interface ContainerNode {
   box: Box;
   children: FlowNode[];
   direction: 'row' | 'column';
+  /** Every part keeps edgeTop and edgeBottom, not just the first and last. */
+  cloneEdges?: boolean;
   repeat?: boolean;
   break?: boolean;
   minPresenceAhead?: number;
@@ -63,6 +65,8 @@ export interface PlacedNode {
    */
   box: { top: number; height: number };
   part: { isFirst: boolean; isLast: boolean };
+  /** The part has room for both of its node's edges. */
+  clonedEdges?: boolean;
   data?: unknown;
   children?: PlacedNode[];
 }

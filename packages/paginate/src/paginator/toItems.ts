@@ -1,4 +1,6 @@
-import { Item, LeafItem, SpacerItem } from '../types';
+import NOISE from '../noise';
+import space from '../item/space';
+import { Item, LeafItem } from '../types';
 import { ContainerNode, FlowNode, LazyNode, LeafNode } from './types';
 
 const FORCE_BREAK: Item = { kind: 'penalty', type: 'force' };
@@ -44,6 +46,8 @@ const marginBottom = (node: FlowNode) => node.box.marginBottom || 0;
 
 const edgeTop = (node: FlowNode) => node.box.edgeTop || 0;
 
+const edgeBottom = (node: FlowNode) => node.box.edgeBottom || 0;
+
 // Items live in margin-box space: heights are margin boxes and tops are
 // margin-box tops. `outerTop` converts a border-box top into that space.
 const outerTop = (node: FlowNode) => node.box.top - marginTop(node);
@@ -59,20 +63,6 @@ const gapBefore = (flow: FlowNode[], index: number) => {
 
   return outerTop(flow[index]) - outerTop(previous) - outerHeight(previous);
 };
-
-// Node-less blank space; edges carry across breaks, collapsing gaps drop.
-const space = (height: number, collapse = false): SpacerItem => ({
-  kind: 'spacer',
-  height,
-  split: (avail) => {
-    if (!collapse && avail <= 0) return null;
-
-    return {
-      current: { kind: 'spacer', height: avail },
-      next: collapse ? { kind: 'spacer', height: 0 } : space(height - avail),
-    };
-  },
-});
 
 // Split closures receive content height — the engine subtracts the top
 // margin — and return public nodes, converted as the engine descends.
@@ -106,6 +96,35 @@ const lazyOf = (node: LazyNode): Item => ({
   materialize: (ctx) => [toItem(node.materialize(ctx))],
 });
 
+const withClonedEdges = (
+  node: ContainerNode,
+  bodyTop: number,
+  bodyBottom: number,
+  body: Item[],
+): Item => {
+  const top = edgeTop(node);
+  const bottom = edgeBottom(node);
+  const spaceAbove = bodyTop - top;
+  const spaceBelow = node.box.height - bottom - bodyBottom;
+
+  return {
+    kind: 'column',
+    id: node.id,
+    data: node,
+    clonedEdges: {
+      top,
+      bottom,
+      marginTop: marginTop(node),
+      marginBottom: marginBottom(node),
+    },
+    children: [
+      ...(spaceAbove > NOISE ? [space(spaceAbove)] : []),
+      ...body,
+      ...(spaceBelow > NOISE ? [space(spaceBelow)] : []),
+    ],
+  };
+};
+
 // The node's edges (margin + border + padding) stack as spacers above and
 // below its body, riding on a column so they continue across page breaks.
 const withEdges = (
@@ -114,6 +133,8 @@ const withEdges = (
   bodyBottom: number,
   body: Item[],
 ): Item => {
+  if (node.cloneEdges) return withClonedEdges(node, bodyTop, bodyBottom, body);
+
   const topSpace = marginTop(node) + bodyTop;
   const bottomSpace = marginBottom(node) + node.box.height - bodyBottom;
 
@@ -164,18 +185,22 @@ const itemsOf = (children: FlowNode[]): Item[] => {
 const rowOf = (node: ContainerNode): Item => {
   const flow = node.children.filter((child) => !isAbsolute(child));
 
+  const outerBottom = (child: FlowNode) => outerTop(child) + outerHeight(child);
+
+  const bodyBottom = Math.max(...flow.map(outerBottom));
+
   const cells = flow.map((child): Item => {
     const item = withFlags(child, toItem(child));
     const offset = outerTop(child) - edgeTop(node);
 
-    if (offset <= 0.001) return item;
+    if (offset > NOISE) {
+      return { kind: 'column', children: [space(offset), FORBID_BREAK, item] };
+    }
 
-    return { kind: 'column', children: [space(offset), FORBID_BREAK, item] };
+    return item.kind === 'column' && bodyBottom - outerBottom(child) <= NOISE
+      ? { ...item, stretched: true }
+      : item;
   });
-
-  const bodyBottom = Math.max(
-    ...flow.map((child) => outerTop(child) + outerHeight(child)),
-  );
 
   return withEdges(node, edgeTop(node), bodyBottom, [
     { kind: 'row', children: cells },

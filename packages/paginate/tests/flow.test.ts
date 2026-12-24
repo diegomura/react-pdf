@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import createPaginator from '../src/paginator';
 import toItems from '../src/paginator/toItems';
@@ -136,6 +136,25 @@ describe('flow to items', () => {
     expect(column.children[2]).toMatchObject({ height: 10 });
   });
 
+  test('cloned edges stay on the column, not among its children', () => {
+    const container: ContainerNode = {
+      box: box(0, 130, { marginTop: 5, edgeTop: 10, edgeBottom: 20 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(10, 100)],
+    };
+
+    const [column] = toItems([container]).children as ColumnItem[];
+
+    expect(column.clonedEdges).toEqual({
+      top: 10,
+      bottom: 20,
+      marginTop: 5,
+      marginBottom: 0,
+    });
+    expect(kinds(column.children)).toEqual(['leaf']);
+  });
+
   test('row cells pushed down by alignment get a forbid-glued offset', () => {
     const container: ContainerNode = {
       box: box(0, 100),
@@ -271,5 +290,77 @@ describe('flow output', () => {
       part: { isFirst: false, isLast: true },
       children: [{ data: 'b', box: { top: 0, height: 60 } }],
     });
+  });
+
+  test('rounding does not drop content of a row taller than the page', () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+
+    const height = 0.7 + (77.5 + 50);
+    const inner: ContainerNode = {
+      box: box(0.7, 77.5 + 50),
+      direction: 'column',
+      children: [leaf(0, 77.5, { data: 'b' }), leaf(77.5, 50, { data: 'c' })],
+    };
+    const cell: ContainerNode = {
+      box: box(0, height),
+      direction: 'column',
+      children: [leaf(0, 0.7, { data: 'a' }), inner],
+    };
+    const row: ContainerNode = {
+      box: box(0, height),
+      direction: 'row',
+      children: [leaf(0, 105), cell],
+    };
+
+    const [placed] = createPaginator([row]).next(100);
+
+    expect(placed.children![1]).toMatchObject({
+      children: [{ data: 'a' }, { children: [{ data: 'b' }, { data: 'c' }] }],
+    });
+  });
+
+  test('cloned edges take their room from every page', () => {
+    const container: ContainerNode = {
+      box: box(0, 160, { marginBottom: 5, edgeTop: 10, edgeBottom: 10 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(10, 70), leaf(80, 70)],
+    };
+
+    const paginator = createPaginator([container]);
+
+    expect(paginator.next(100)).toMatchObject([
+      {
+        box: { top: 0, height: 100 },
+        clonedEdges: true,
+        children: [{ box: { top: 10, height: 70 } }],
+      },
+    ]);
+    expect(paginator.next(100)).toMatchObject([
+      {
+        box: { top: 0, height: 95 },
+        clonedEdges: true,
+        children: [{ box: { top: 10, height: 70 } }],
+      },
+    ]);
+    expect(paginator.done).toBe(true);
+  });
+
+  test('a page without room between cloned edges gets sliced ones', () => {
+    const container: ContainerNode = {
+      box: box(0, 180, { edgeTop: 60, edgeBottom: 60 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(60, 30), leaf(90, 30)],
+    };
+
+    const paginator = createPaginator([container]);
+    const [first] = paginator.next(100);
+
+    expect(first).toMatchObject({
+      box: { top: 0, height: 100 },
+      children: [{ box: { top: 60, height: 30 } }],
+    });
+    expect(first.clonedEdges).toBeUndefined();
   });
 });

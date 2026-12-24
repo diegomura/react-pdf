@@ -1,3 +1,4 @@
+import { Image } from '@react-pdf/image';
 import { Font, Glyph, Position } from '@react-pdf/textkit';
 import PDFKitDocument from 'pdfkit';
 import PDFKitReference from 'pdfkit/js/reference';
@@ -33,6 +34,6 @@ export type Context = typeof PDFKitDocument & {
 };
 
 export interface RenderOptions {
-  imageCache: Map<string | undefined, any>;
+  imageCache: Map<Image['key'] | Image['data'], any>;
   fieldSets: (typeof PDFKitReference)[];
 }

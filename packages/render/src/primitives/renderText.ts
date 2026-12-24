@@ -3,7 +3,8 @@ import { isNil } from '@react-pdf/fns';
 import renderGlyphs from './renderGlyphs';
 import parseColor from '../utils/parseColor';
 import encodeUri from '../utils/encodeUri';
-import { Context } from '../types';
+import embedImage from '../operations/embedImage';
+import { Context, RenderOptions } from '../types';
 import { SafeTextNode } from '@react-pdf/layout';
 import {
   Attachment,
@@ -18,19 +19,30 @@ const DEST_REGEXP = /^#.+/;
 
 const isSrcId = (src: string) => src.match(DEST_REGEXP);
 
-const renderAttachment = (ctx: Context, attachment: Attachment) => {
+const renderAttachment = (
+  ctx: Context,
+  attachment: Attachment,
+  options: RenderOptions,
+) => {
   const { xOffset = 0, yOffset = 0, width, height, image } = attachment;
 
   ctx.translate(-width + xOffset, -height + yOffset);
 
-  ctx.image(image, 0, 0, {
+  const embeddedImage = embedImage(ctx, { data: image }, options.imageCache);
+
+  ctx.image(embeddedImage, 0, 0, {
     fit: [width, height],
     align: 'center',
     valign: 'bottom',
   });
 };
 
-const renderAttachments = (ctx: Context, run: Run, glyphs: Run['glyphs']) => {
+const renderAttachments = (
+  ctx: Context,
+  run: Run,
+  glyphs: Run['glyphs'],
+  options: RenderOptions,
+) => {
   if (!glyphs) return;
   if (!run.positions) return;
 
@@ -51,7 +63,7 @@ const renderAttachments = (ctx: Context, run: Run, glyphs: Run['glyphs']) => {
 
     if (glyph.id === objectReplacement.id && run.attributes.attachment) {
       ctx.translate(attachmentAdvance, position.yOffset || 0);
-      renderAttachment(ctx, run.attributes.attachment);
+      renderAttachment(ctx, run.attributes.attachment, options);
       glyphs[i] = space;
       attachmentAdvance = 0;
     }
@@ -60,7 +72,7 @@ const renderAttachments = (ctx: Context, run: Run, glyphs: Run['glyphs']) => {
   ctx.restore();
 };
 
-const renderRun = (ctx: Context, run: Run) => {
+const renderRun = (ctx: Context, run: Run, options: RenderOptions) => {
   if (!run.glyphs) return;
   if (!run.positions) return;
 
@@ -89,7 +101,7 @@ const renderRun = (ctx: Context, run: Run) => {
   // Copy glyphs to avoid mutating the original array
   const glyphs = [...run.glyphs];
 
-  renderAttachments(ctx, run, glyphs);
+  renderAttachments(ctx, run, glyphs, options);
 
   ctx.font(font.type === 'STANDARD' ? font.fullName : font, fontSize);
 
@@ -183,7 +195,11 @@ const renderDecorationLine = (ctx: Context, decorationLine: DecorationLine) => {
   ctx.restore();
 };
 
-const renderLine = (ctx: Context, line: AttributedString) => {
+const renderLine = (
+  ctx: Context,
+  line: AttributedString,
+  options: RenderOptions,
+) => {
   if (!line.box) return;
 
   const lineAscent = line.ascent || 0;
@@ -208,7 +224,7 @@ const renderLine = (ctx: Context, line: AttributedString) => {
 
       renderBackground(ctx, backgroundRect, run.attributes.backgroundColor);
     }
-    renderRun(ctx, run);
+    renderRun(ctx, run, options);
   }
 
   ctx.restore();
@@ -225,13 +241,21 @@ const renderLine = (ctx: Context, line: AttributedString) => {
   ctx.restore();
 };
 
-const renderBlock = (ctx: Context, block: Paragraph) => {
+const renderBlock = (
+  ctx: Context,
+  block: Paragraph,
+  options: RenderOptions,
+) => {
   block.forEach((line) => {
-    renderLine(ctx, line);
+    renderLine(ctx, line, options);
   });
 };
 
-const renderText = (ctx: Context, node: SafeTextNode) => {
+const renderText = (
+  ctx: Context,
+  node: SafeTextNode,
+  options: RenderOptions,
+) => {
   if (!node.box) return;
   if (!node.lines) return;
 
@@ -246,7 +270,7 @@ const renderText = (ctx: Context, node: SafeTextNode) => {
   ctx.translate(left + paddingLeft - offsetX, top + paddingTop - initialY);
 
   blocks.forEach((block) => {
-    renderBlock(ctx, block);
+    renderBlock(ctx, block, options);
   });
 
   ctx.restore();

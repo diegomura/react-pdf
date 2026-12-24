@@ -1,8 +1,13 @@
 import { SafeImageNode } from '@react-pdf/layout';
 
-import { Context } from '../types';
+import embedImage from '../operations/embedImage';
+import { Context, RenderOptions } from '../types';
 
-const renderImage = (ctx: Context, node: SafeImageNode) => {
+const renderImage = (
+  ctx: Context,
+  node: SafeImageNode,
+  options: RenderOptions,
+) => {
   if (!node.box) return;
   if (!node.image?.data) return;
 
@@ -29,11 +34,13 @@ const renderImage = (ctx: Context, node: SafeImageNode) => {
     return;
   }
 
+  const embeddedImage = embedImage(ctx, node.image, options.imageCache);
+
   ctx.save();
 
   ctx
     .fillOpacity(opacity || 1)
-    .image(node.image.data, x + paddingLeft, y + paddingTop, {
+    .image(embeddedImage, x + paddingLeft, y + paddingTop, {
       width,
       height,
     });

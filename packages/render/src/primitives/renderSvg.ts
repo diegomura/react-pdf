@@ -22,7 +22,7 @@ import clipNode from '../operations/clipNode';
 import transform from '../operations/transform';
 import getBoundingBox from '../svg/getBoundingBox';
 import renderMarkers from '../svg/renderMarker';
-import { Context } from '../types';
+import { Context, RenderOptions } from '../types';
 
 type Primitives = (typeof P)[keyof typeof P];
 
@@ -321,17 +321,17 @@ const renderFns: Partial<Record<Primitives, any>> = {
   [P.Polyline]: renderPolyline,
 };
 
-const renderNode = (ctx: Context, node: SafeNode) => {
+const renderNode = (ctx: Context, node: SafeNode, options: RenderOptions) => {
   const renderFn = renderFns[node.type];
 
   if (renderFn) {
-    renderFn(ctx, node);
+    renderFn(ctx, node, options);
   } else {
     console.warn(`SVG node of type ${node.type} is not currently supported`);
   }
 };
 
-const drawNode = (ctx: Context, node: SafeNode) => {
+const drawNode = (ctx: Context, node: SafeNode, options: RenderOptions) => {
   setLineCap(ctx, node);
   setLineDash(ctx, node);
   setLineJoin(ctx, node);
@@ -342,11 +342,11 @@ const drawNode = (ctx: Context, node: SafeNode) => {
   setFillOpacity(ctx, node);
   setOpacity(ctx, node);
   transform(ctx, node);
-  renderNode(ctx, node);
+  renderNode(ctx, node, options);
   draw(ctx, node);
 };
 
-const clipPath = (ctx: Context, node: SafeNode) => {
+const clipPath = (ctx: Context, node: SafeNode, options: RenderOptions) => {
   if (!node.props) return;
   if (!('clipPath' in node.props)) return;
 
@@ -354,21 +354,21 @@ const clipPath = (ctx: Context, node: SafeNode) => {
 
   if (value) {
     const children = value.children || [];
-    children.forEach((child) => renderNode(ctx, child));
+    children.forEach((child) => renderNode(ctx, child, options));
     ctx.clip();
   }
 };
 
-const drawChildren = (ctx: Context, node: SafeNode) => {
+const drawChildren = (ctx: Context, node: SafeNode, options: RenderOptions) => {
   const children = node.children || [];
 
   children.forEach((child) => {
     ctx.save();
 
-    clipPath(ctx, child);
-    drawNode(ctx, child);
-    renderMarkers(ctx, child, drawNode);
-    drawChildren(ctx, child);
+    clipPath(ctx, child, options);
+    drawNode(ctx, child, options);
+    renderMarkers(ctx, child, (c, n) => drawNode(c, n, options));
+    drawChildren(ctx, child, options);
 
     ctx.restore();
   });
@@ -467,13 +467,13 @@ const moveToOrigin = (ctx: Context, node: SafeSvgNode) => {
   ctx.translate(left + paddingLeft, top + paddingTop);
 };
 
-const renderSvg = (ctx: Context, node: SafeSvgNode) => {
+const renderSvg = (ctx: Context, node: SafeSvgNode, options: RenderOptions) => {
   ctx.save();
 
   clipNode(ctx, node);
   moveToOrigin(ctx, node);
   resolveAspectRatio(ctx, node);
-  drawChildren(ctx, node);
+  drawChildren(ctx, node, options);
 
   ctx.restore();
 };

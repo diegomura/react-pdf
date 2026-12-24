@@ -36,7 +36,7 @@ const isPng = (bytes: Uint8Array) =>
 const isJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8;
 
 // Keyed on the source bytes object so a logo repeated across pages/attachments
-// (which never goes through render's imageCache) is only base64-encoded once.
+// (render's imageCache only spans a single render) is only base64-encoded once.
 const hrefCache = new WeakMap<object, string>();
 
 export const toHref = (data: unknown): string => {

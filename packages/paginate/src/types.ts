@@ -25,8 +25,17 @@ export interface ColumnItem {
   repeat?: boolean;
   data?: unknown;
   children: Item[];
+  /** Drawn on every part. Without them, edges are spacers among children. */
+  clonedEdges?: ClonedEdges;
   /** As tall as the row it's in, so it lasts for as many pages. */
   stretched?: boolean;
+}
+
+export interface ClonedEdges {
+  top: number;
+  bottom: number;
+  marginTop: number;
+  marginBottom: number;
 }
 
 export interface RowItem {
@@ -70,6 +79,8 @@ export interface PlacedItem {
   y: number;
   height: number;
   part: { isFirst: boolean; isLast: boolean };
+  /** Height without the margin below, set when the page ends inside it. */
+  boxHeight?: number;
   children?: PlacedItem[];
 }
 

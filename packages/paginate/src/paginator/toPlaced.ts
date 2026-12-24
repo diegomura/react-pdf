@@ -17,8 +17,19 @@ const rebuild = (placed: PlacedItem, origin: number): PlacedNode[] => {
   const data = 'data' in node ? node.data : undefined;
   const children = placed.children?.flatMap((child) => rebuild(child, -lead));
 
+  const clonedEdges = 'clonedEdges' in placed.item && !!placed.item.clonedEdges;
+
+  const isMarginCut = placed.boxHeight !== undefined;
+  const part = isMarginCut ? { ...placed.part, isLast: false } : placed.part;
+
   return [
-    { box: { top, height: placed.height }, part: placed.part, data, children },
+    {
+      box: { top, height: placed.boxHeight ?? placed.height },
+      part,
+      data,
+      children,
+      ...(clonedEdges ? { clonedEdges } : {}),
+    },
   ];
 };
 

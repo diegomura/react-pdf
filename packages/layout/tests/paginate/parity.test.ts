@@ -152,6 +152,21 @@ describe('paginate adapter parity with resolvePagination', () => {
     expect(next).toEqual(legacy);
   });
 
+  test('a short cell repeats its fixed children', async () => {
+    const { legacy, next } = await both({ width: 100, height: 100 }, [
+      view({ flexDirection: 'row' }, [
+        view({ width: 50 }, [fixedView({ height: 10 }), view({ height: 20 })]),
+        view({ width: 50 }, [
+          unbreakable({ height: 60 }),
+          unbreakable({ height: 60 }),
+          unbreakable({ height: 60 }),
+        ]),
+      ]),
+    ]);
+
+    expect(next).toEqual(legacy);
+  });
+
   test('text flowing over several pages', async () => {
     const { legacy, next } = await both({ width: 200, height: 80 }, [
       text(

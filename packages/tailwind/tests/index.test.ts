@@ -219,6 +219,14 @@ describe('Layout', () => {
     });
   });
 
+  describe('box decoration', () => {
+    test.each([['slice'], ['clone']])('%s', (value) => {
+      expect(tw(`box-decoration-${value}`)).toEqual({
+        boxDecorationBreak: value,
+      });
+    });
+  });
+
   describe('top / right / bottom / left', () => {
     describe('inset', () => {
       test.each(inset)('%s', (key, value) => {

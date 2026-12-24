@@ -109,6 +109,8 @@ export const exactUtilities: Record<string, Style> = {
   'clear-right': { clear: 'right' },
   'clear-both': { clear: 'both' },
   'clear-none': { clear: 'none' },
+  'box-decoration-slice': { boxDecorationBreak: 'slice' },
+  'box-decoration-clone': { boxDecorationBreak: 'clone' },
   // Flexbox
   'flex-row': { flexDirection: 'row' },
   'flex-row-reverse': { flexDirection: 'row-reverse' },

@@ -136,6 +136,25 @@ describe('flow to items', () => {
     expect(column.children[2]).toMatchObject({ height: 10 });
   });
 
+  test('cloned edges stay on the column, not among its children', () => {
+    const container: ContainerNode = {
+      box: box(0, 130, { marginTop: 5, edgeTop: 10, edgeBottom: 20 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(10, 100)],
+    };
+
+    const [column] = toItems([container]).children as ColumnItem[];
+
+    expect(column.clonedEdges).toEqual({
+      top: 10,
+      bottom: 20,
+      marginTop: 5,
+      marginBottom: 0,
+    });
+    expect(kinds(column.children)).toEqual(['leaf']);
+  });
+
   test('row cells pushed down by alignment get a forbid-glued offset', () => {
     const container: ContainerNode = {
       box: box(0, 100),
@@ -271,5 +290,50 @@ describe('flow output', () => {
       part: { isFirst: false, isLast: true },
       children: [{ data: 'b', box: { top: 0, height: 60 } }],
     });
+  });
+
+  test('cloned edges take their room from every page', () => {
+    const container: ContainerNode = {
+      box: box(0, 160, { marginBottom: 5, edgeTop: 10, edgeBottom: 10 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(10, 70), leaf(80, 70)],
+    };
+
+    const paginator = createPaginator([container]);
+
+    expect(paginator.next(100)).toMatchObject([
+      {
+        box: { top: 0, height: 100 },
+        clonedEdges: true,
+        children: [{ box: { top: 10, height: 70 } }],
+      },
+    ]);
+    expect(paginator.next(100)).toMatchObject([
+      {
+        box: { top: 0, height: 95 },
+        clonedEdges: true,
+        children: [{ box: { top: 10, height: 70 } }],
+      },
+    ]);
+    expect(paginator.done).toBe(true);
+  });
+
+  test('a page without room between cloned edges gets sliced ones', () => {
+    const container: ContainerNode = {
+      box: box(0, 180, { edgeTop: 60, edgeBottom: 60 }),
+      direction: 'column',
+      cloneEdges: true,
+      children: [leaf(60, 30), leaf(90, 30)],
+    };
+
+    const paginator = createPaginator([container]);
+    const [first] = paginator.next(100);
+
+    expect(first).toMatchObject({
+      box: { top: 0, height: 100 },
+      children: [{ box: { top: 60, height: 30 } }],
+    });
+    expect(first.clonedEdges).toBeUndefined();
   });
 });

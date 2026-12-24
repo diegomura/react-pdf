@@ -97,6 +97,7 @@ const STYLE_KEYS = [
   'borderTopWidth',
   'borderWidth',
   'bottom',
+  'boxDecorationBreak',
   'clear',
   'clipPath',
   'color',

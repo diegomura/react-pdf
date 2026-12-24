@@ -1,6 +1,5 @@
 import isColumn from '../item/isColumn';
 import isRow from '../item/isRow';
-import fragmentHeight from '../fragment/height';
 import isForbidPenalty from '../item/isForbidPenalty';
 import { CONTINUE } from '../step';
 import { Fragment, State, StepResult } from '../types';
@@ -24,7 +23,7 @@ const fit = (state: State, fragment: Fragment, index: number): StepResult => {
 
   if (step.kind !== 'continue') return step;
 
-  state.usedHeight += fragmentHeight(fragment);
+  state.usedHeight += state.placed[state.placed.length - 1].height;
 
   const next = state.fragments[index + 1];
   const insideWindow = state.usedHeight < state.forbidUntil;

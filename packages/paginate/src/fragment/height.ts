@@ -1,3 +1,4 @@
+import { edgeAbove, edgeBelow } from './clonedEdges';
 import isRow from '../item/isRow';
 import isColumn from '../item/isColumn';
 import isLazy from '../item/isLazy';
@@ -19,7 +20,11 @@ const height = (fragment: Fragment): number => {
   }
 
   if (isColumn(item)) {
-    return fragment.children.reduce((acc, child) => acc + height(child), 0);
+    return (
+      edgeAbove(fragment) +
+      fragment.children.reduce((acc, child) => acc + height(child), 0) +
+      edgeBelow(fragment)
+    );
   }
 
   return item.height;

@@ -2,9 +2,8 @@ import isRow from '../item/isRow';
 import isColumn from '../item/isColumn';
 import isLeaf from '../item/isLeaf';
 import hasContentAbove from '../fill/hasContentAbove';
-import fill from '../fill/fill';
+import fillColumn from './fillColumn';
 import fragmentHeight from '../fragment/height';
-import reach from '../fragment/reach';
 import repeatFragments from '../fragment/repeatFragments';
 import {
   FillResult,
@@ -19,19 +18,26 @@ import { CONTINUE, DECLINE, DONE } from '../step';
 interface RowPart {
   placed: PlacedItem;
   remaining: Fragment | null;
+  repeats: Fragment[];
 }
 
 // A stretched cell out of children goes on, empty, for as long as its row:
 // dropping it would move the cells next to it into its place.
 const stretch = (part: RowPart, height: number): RowPart => {
-  const { placed, remaining } = part;
+  const { placed, remaining, repeats } = part;
   const { item } = placed;
 
   if (remaining || !isColumn(item) || !item.stretched) return part;
 
   return {
-    placed: { ...placed, height, part: { ...placed.part, isLast: false } },
-    remaining: { item, isFirst: false, children: [] },
+    placed: {
+      ...placed,
+      height,
+      boxHeight: undefined,
+      part: { ...placed.part, isLast: false },
+    },
+    remaining: { item, isFirst: false, children: repeats },
+    repeats,
   };
 };
 
@@ -53,8 +59,8 @@ export const place = (
     const { isFirst } = childFragment;
 
     if (isRow(child) || isColumn(child)) {
-      const inner = fill(
-        childFragment.children,
+      const inner = fillColumn(
+        childFragment,
         height,
         pageNumber,
         canForce,
@@ -66,27 +72,30 @@ export const place = (
       // fixed by breaking — the whole row has to move.
       if (broke && inner.placed.length === 0) return null;
 
+      const { item } = inner.fragment;
+
       const placed = {
-        item: child,
+        item,
         y: 0,
-        height: broke ? height : reach(inner.placed),
+        height: broke ? height : inner.height,
         part: { isFirst, isLast: !broke },
+        boxHeight: inner.boxHeight,
         children: inner.placed,
       };
 
-      const repeats = broke
-        ? repeatFragments(childFragment, inner, contentAbove)
-        : [];
+      // A cell that's done goes on only if the ones next to it advance, so it
+      // can repeat even when it has nothing else to show.
+      const repeats = repeatFragments(
+        inner.fragment,
+        inner,
+        contentAbove || !broke,
+      );
 
       const remaining = broke
-        ? {
-            item: child,
-            isFirst: false,
-            children: [...repeats, ...inner.remaining],
-          }
+        ? { item, isFirst: false, children: [...repeats, ...inner.remaining] }
         : null;
 
-      parts.push({ placed, remaining });
+      parts.push({ placed, remaining, repeats });
 
       continue;
     }
@@ -106,6 +115,7 @@ export const place = (
           part: { isFirst, isLast: false },
         },
         remaining: { item: split.next, isFirst: false, children: [] },
+        repeats: [],
       });
 
       continue;
@@ -119,6 +129,7 @@ export const place = (
         part: { isFirst, isLast: true },
       },
       remaining: null,
+      repeats: [],
     });
   }
 

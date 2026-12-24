@@ -1,3 +1,4 @@
+import { isNil } from '@react-pdf/fns';
 import type { PlacedNode } from '@react-pdf/paginate';
 
 import {
@@ -62,7 +63,8 @@ const rebuild = (placed: PlacedNode): SafeNode[] => {
         // Pinned so the page relayout keeps the stretch. The final fragment
         // stays unpinned, like legacy's splitNode: its height follows from
         // its children, and it may still grow into the page's free space.
-        ...(isLast ? {} : { height }),
+        // Unless its height was set: what's left of it is what counts.
+        ...(isLast && isNil(node.style?.height) ? {} : { height }),
         ...(isFirst ? {} : ZERO_TOP_STYLE),
         ...(isLast ? {} : ZERO_BOTTOM_STYLE),
       },

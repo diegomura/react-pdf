@@ -121,6 +121,15 @@ describe('paginate adapter parity with resolvePagination', () => {
     expect(next).toEqual(legacy);
   });
 
+  test('the last part of a container keeps what is left of a set height', async () => {
+    const { legacy, next } = await both({ width: 100, height: 100 }, [
+      view({ height: 230 }, [view({ height: 20 })]),
+      view({ height: 10 }),
+    ]);
+
+    expect(next).toEqual(legacy);
+  });
+
   test('text flowing over several pages', async () => {
     const { legacy, next } = await both({ width: 200, height: 80 }, [
       text(

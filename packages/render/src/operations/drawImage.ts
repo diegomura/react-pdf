@@ -1,8 +1,9 @@
 import { isNil } from '@react-pdf/fns';
 import { Image } from '@react-pdf/image';
 
+import embedImage from './embedImage';
 import resolveObjectFit from '../utils/resolveObjectFit';
-import { Context } from '../types';
+import { Context, RenderOptions } from '../types';
 
 type DrawImageOptions = {
   x: number;
@@ -14,7 +15,7 @@ type DrawImageOptions = {
   objectFit?: string;
   objectPositionX?: number | string;
   objectPositionY?: number | string;
-  imageCache?: Map<string | undefined, any>;
+  imageCache?: RenderOptions['imageCache'];
 };
 
 const drawImage = (ctx: Context, options: DrawImageOptions) => {
@@ -45,23 +46,7 @@ const drawImage = (ctx: Context, options: DrawImageOptions) => {
 
   if (width === 0 || height === 0) return;
 
-  const cacheKey = image.key;
-
-  let embeddedImage = imageCache.get(cacheKey);
-
-  if (!embeddedImage) {
-    const src = image.data;
-
-    embeddedImage =
-      (typeof src === 'string' && ctx._imageRegistry[src]) ||
-      ctx.openImage(src);
-
-    if (!embeddedImage.obj) {
-      embeddedImage.embed(ctx);
-    }
-  }
-
-  if (cacheKey) imageCache.set(cacheKey, embeddedImage);
+  const embeddedImage = embedImage(ctx, image, imageCache);
 
   const imageOpacity = isNil(opacity) ? 1 : opacity;
 

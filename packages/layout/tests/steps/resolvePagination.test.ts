@@ -594,4 +594,49 @@ describe('pagination step', () => {
     expect(content).toBe('before NESTED');
     expect(text.box.height).toBeGreaterThan(0);
   });
+
+  test('should keep a short text cell on the first page of its row', async () => {
+    const yoga = await loadYoga();
+
+    const cell = (lines: number, paddingBottom = 0) => ({
+      type: 'TEXT',
+      props: {},
+      style: { width: 60, fontSize: 10, lineHeight: 11.1, paddingBottom },
+      children: [
+        { type: 'TEXT_INSTANCE', value: Array(lines).fill('line').join('\n') },
+      ],
+    });
+
+    const layout = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 200, height: 60 },
+          children: [
+            { type: 'VIEW', props: {}, style: { height: 26.7 }, children: [] },
+            {
+              type: 'VIEW',
+              props: {},
+              style: { flexDirection: 'row' },
+              children: [cell(12), cell(3), cell(2, 15)],
+            },
+          ],
+        },
+      ],
+    } as any);
+
+    const lineCounts = layout.children.map((page: any) =>
+      page.children.at(-1).children.map((text) => text.lines.length),
+    );
+
+    expect(lineCounts).toEqual([
+      [3, 3, 2],
+      [5, 0, 0],
+      [4, 0, 0],
+    ]);
+  });
 });

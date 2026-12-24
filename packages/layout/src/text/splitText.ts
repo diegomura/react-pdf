@@ -33,8 +33,11 @@ const getLineBreak = (node: SafeTextNode, height: number) => {
 };
 
 // Also receives contentArea in case it's needed
-const splitText = (node: SafeTextNode, height: number) => {
-  const slicedLineIndex = getLineBreak(node, height);
+const splitText = (
+  node: SafeTextNode,
+  height: number,
+  slicedLineIndex = getLineBreak(node, height),
+) => {
   const currentHeight = heightAtLineIndex(node, slicedLineIndex);
   const nextHeight = node.box.height - currentHeight;
 

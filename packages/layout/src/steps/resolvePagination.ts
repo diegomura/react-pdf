@@ -4,6 +4,7 @@ import FontStore from '@react-pdf/font';
 
 import isFixed from '../node/isFixed';
 import splitText from '../text/splitText';
+import heightAtLineIndex from '../text/heightAtLineIndex';
 import splitNode from '../node/splitNode';
 import canNodeWrap from '../node/getWrap';
 import getWrapArea from '../page/getWrapArea';
@@ -154,8 +155,31 @@ const splitView = (node: SafeNode, height: number, contentArea: number) => {
   ];
 };
 
+// A row stretches its cells, so a text can cross the page end although all its
+// lines fit
+const splitTextNode = (node: SafeTextNode, height: number) => {
+  const { box, lines } = node;
+
+  const linesHeight =
+    (box.borderTopWidth || 0) +
+    (box.paddingTop || 0) +
+    heightAtLineIndex(node, lines.length);
+
+  const contentHeight =
+    linesHeight + (box.paddingBottom || 0) + (box.borderBottomWidth || 0);
+
+  const isStretched = box.height > contentHeight + SAFETY_THRESHOLD;
+  const linesFit = getTop(node) + linesHeight <= height + SAFETY_THRESHOLD;
+
+  return isStretched && linesFit
+    ? splitText(node, height, lines.length)
+    : splitText(node, height);
+};
+
 const split = (node: SafeNode, height: number, contentArea: number) =>
-  isText(node) ? splitText(node, height) : splitView(node, height, contentArea);
+  isText(node)
+    ? splitTextNode(node, height)
+    : splitView(node, height, contentArea);
 
 const shouldResolveDynamicNodes = (node: SafeNode) => {
   const children = node.children || [];

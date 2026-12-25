@@ -9,6 +9,7 @@ export const PDFViewer = ({
   children,
   innerRef,
   showToolbar = true,
+  zoom,
   ...props
 }) => {
   const [instance, updateInstance] = usePDF();
@@ -16,7 +17,7 @@ export const PDFViewer = ({
   useEffect(() => updateInstance(children), [children]);
 
   const src = instance.url
-    ? `${instance.url}#toolbar=${showToolbar ? 1 : 0}`
+    ? `${instance.url}#toolbar=${showToolbar ? 1 : 0}${zoom ? `&zoom=${zoom}` : ''}`
     : null;
 
   return (

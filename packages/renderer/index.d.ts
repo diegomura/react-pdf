@@ -721,6 +721,7 @@ declare namespace ReactPDF {
     children?: React.ReactElement<DocumentProps>;
     innerRef?: React.Ref<HTMLIFrameElement>;
     showToolbar?: boolean;
+    zoom?: number | string;
   }
 
   /**

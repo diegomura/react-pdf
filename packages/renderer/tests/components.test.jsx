@@ -49,6 +49,47 @@ describe('BlobProvider', () => {
   });
 });
 
+describe('PDFViewer', () => {
+  const renderViewer = async (props) => {
+    const { container } = render(
+      <PDFViewer {...props}>
+        <TestDocument />
+      </PDFViewer>,
+    );
+
+    await waitFor(() =>
+      expect(container.querySelector('iframe[src]')).toBeTruthy(),
+    );
+
+    return container.querySelector('iframe');
+  };
+
+  const getFragment = (iframe) =>
+    iframe.getAttribute('src').split('#').slice(1).join('#');
+
+  it('only sets toolbar in the url fragment by default', async () => {
+    const iframe = await renderViewer();
+
+    expect(getFragment(iframe)).toBe('toolbar=1');
+  });
+
+  it.each([50, '50', 'FitH'])(
+    'adds zoom %j to the url fragment',
+    async (zoom) => {
+      const iframe = await renderViewer({ zoom });
+
+      expect(getFragment(iframe)).toBe(`toolbar=1&zoom=${zoom}`);
+      expect(iframe.hasAttribute('zoom')).toBe(false);
+    },
+  );
+
+  it('combines zoom with a hidden toolbar', async () => {
+    const iframe = await renderViewer({ zoom: 50, showToolbar: false });
+
+    expect(getFragment(iframe)).toBe('toolbar=0&zoom=50');
+  });
+});
+
 describe('PDFDownloadLink', () => {
   it('works', async () => {
     render(<PDFDownloadLink document={<TestDocument />}>test</PDFDownloadLink>);

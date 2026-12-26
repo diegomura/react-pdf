@@ -17,8 +17,8 @@ const addNodeBookmark = (
     const bookmark = node.props.bookmark;
     const { title, parent, expanded, zoom, fit } = bookmark;
     const outline = registry[parent!] || ctx.outline;
-    const top = bookmark.top || node.box.top;
-    const left = bookmark.left || node.box.left;
+    const top = bookmark.top ?? node.box.top;
+    const left = bookmark.left ?? node.box.left;
     const instance = outline.addItem(title, {
       pageNumber,
       expanded,

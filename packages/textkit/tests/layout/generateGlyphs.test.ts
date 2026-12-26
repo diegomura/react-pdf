@@ -31,6 +31,69 @@ describe('generateGlyphs', () => {
     );
   });
 
+  test('should keep RTL glyphs and positions in logical order for line breaking', () => {
+    const shaped = font.layout('afi');
+    shaped.direction = 'rtl';
+    shaped.glyphs.reverse();
+    shaped.positions.reverse();
+    const layout = vi.fn(() => shaped);
+
+    const { runs } = instance({
+      string: 'afi',
+      runs: [
+        {
+          start: 0,
+          end: 3,
+          attributes: {
+            font: [{ ...font, layout }],
+            fontSize: 2,
+            bidiLevel: 3,
+          },
+        },
+      ],
+    });
+
+    expect(layout).toHaveBeenCalledWith(
+      'afi',
+      undefined,
+      undefined,
+      undefined,
+      'rtl',
+    );
+    expect(pluck('id', runs[0].glyphs!)).toEqual([97, 64257]);
+    expect(pluck('xAdvance', runs[0].positions!)).toEqual([8, 10]);
+    expect(runs[0].stringIndices).toEqual([0, 1, 1]);
+    expect(runs[0].glyphIndices).toEqual([0, 1]);
+    expect(pluck('id', shaped.glyphs)).toEqual([64257, 97]);
+  });
+
+  test('should shape even levels left to right inside an RTL paragraph', () => {
+    const layout = vi.fn(font.layout);
+
+    instance({
+      string: '123',
+      runs: [
+        {
+          start: 0,
+          end: 3,
+          attributes: {
+            font: [{ ...font, layout }],
+            direction: 'rtl',
+            bidiLevel: 2,
+          },
+        },
+      ],
+    });
+
+    expect(layout).toHaveBeenCalledWith(
+      '123',
+      undefined,
+      undefined,
+      undefined,
+      'ltr',
+    );
+  });
+
   test('should return empty glyphs if font not provided', () => {
     const result = instance({
       string: 'Lorem ipsum',

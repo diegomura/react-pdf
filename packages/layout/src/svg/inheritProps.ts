@@ -34,8 +34,8 @@ const BASE_SVG_INHERITED_PROPS = [
   'wordSpacing',
 ];
 
-// Do not inherit "x" for <tspan> elements from <text> parent
-const TEXT_SVG_INHERITED_PROPS = without(['x'], BASE_SVG_INHERITED_PROPS);
+// Spans continue from the current text position unless they set a new one.
+const TEXT_SVG_INHERITED_PROPS = without(['x', 'y'], BASE_SVG_INHERITED_PROPS);
 
 const SVG_INHERITED_PROPS = {
   [P.Text]: TEXT_SVG_INHERITED_PROPS,

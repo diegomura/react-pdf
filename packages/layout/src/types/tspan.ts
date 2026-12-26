@@ -11,11 +11,15 @@ import { SafeTextInstanceNode, TextInstanceNode } from './text-instance';
 interface TspanProps extends SVGPresentationAttributes {
   x?: string | number;
   y?: string | number;
+  dx?: string | number;
+  dy?: string | number;
 }
 
 interface SafeTspanProps extends SafeSVGPresentationAttributes {
   x?: number;
   y?: number;
+  dx?: number;
+  dy?: number;
 }
 
 export type TspanNode = {

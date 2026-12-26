@@ -40,6 +40,8 @@ interface TextProps extends NodeProps {
   // Svg props
   x?: number;
   y?: number;
+  dx?: number;
+  dy?: number;
 }
 
 export type TextNode = {

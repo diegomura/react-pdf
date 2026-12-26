@@ -53,8 +53,8 @@ const STYLE_PROPS = [
   'stopOpacity',
 ];
 
-const VERTICAL_PROPS = ['y', 'y1', 'y2', 'height', 'cy', 'ry'];
-const HORIZONTAL_PROPS = ['x', 'x1', 'x2', 'width', 'cx', 'rx'];
+const VERTICAL_PROPS = ['y', 'y1', 'y2', 'dy', 'height', 'cy', 'ry'];
+const HORIZONTAL_PROPS = ['x', 'x1', 'x2', 'dx', 'width', 'cx', 'rx'];
 
 const isSvg = (node: SafeNode): node is SafeSvgNode => node.type === P.Svg;
 
@@ -109,6 +109,8 @@ const parseProps =
         y: parseFloat,
         y1: parseFloat,
         y2: parseFloat,
+        dx: parseFloat,
+        dy: parseFloat,
         r: parseFloat,
         rx: parseFloat,
         ry: parseFloat,

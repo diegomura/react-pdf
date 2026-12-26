@@ -301,6 +301,8 @@ declare namespace ReactPDF {
     style?: SVGPresentationAttributes;
     x: string | number;
     y: string | number;
+    dx?: string | number;
+    dy?: string | number;
     /**
      * Override the default hyphenation-callback
      * @see https://react-pdf.org/fonts#registerhyphenationcallback
@@ -583,6 +585,8 @@ declare namespace ReactPDF {
   interface TspanProps extends SVGPresentationAttributes {
     x?: string | number;
     y?: string | number;
+    dx?: string | number;
+    dy?: string | number;
   }
 
   /**

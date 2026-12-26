@@ -113,11 +113,8 @@ const AlmostInfinity = 999999999999;
 
 const shrinkWhitespaceFactor = { before: -0.5, after: -0.5 };
 
-const layoutTspan = (fontStore: FontStore) => (node, xOffset) => {
+const layoutTspan = (fontStore: FontStore) => (node, x, y) => {
   const attributedString = getAttributedString(fontStore, node);
-
-  const x = node.props.x === undefined ? xOffset : node.props.x;
-  const y = node.props?.y || 0;
 
   const container = { x, y, width: AlmostInfinity, height: AlmostInfinity };
 
@@ -158,15 +155,23 @@ const joinTSpanLines = (node: SafeTextNode) => {
 const layoutText = (fontStore: FontStore, node: SafeTextNode) => {
   if (!node.children) return node;
 
-  let currentXOffset = node.props?.x || 0;
+  let x = node.props?.x ?? 0;
+  let y = node.props?.y ?? 0;
 
   const layoutFn = layoutTspan(fontStore);
 
   const joinedNode = joinTSpanLines(node);
 
-  const children = joinedNode.children.map((child) => {
-    const childWithLayout = layoutFn(child, currentXOffset);
-    currentXOffset += childWithLayout.lines[0].xAdvance;
+  const children = joinedNode.children.map((child, index) => {
+    // A relative offset on Text applies only to the first character.
+    const props = isTspan(child) || child.type === P.Text ? child.props : {};
+    const dx = props.dx ?? (index === 0 ? node.props?.dx : 0);
+    const dy = props.dy ?? (index === 0 ? node.props?.dy : 0);
+    x = (props.x ?? x) + (dx ?? 0);
+    y = (props.y ?? y) + (dy ?? 0);
+
+    const childWithLayout = layoutFn(child, x, y);
+    x += childWithLayout.lines[0].xAdvance;
     return childWithLayout;
   });
 

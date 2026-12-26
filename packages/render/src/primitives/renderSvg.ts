@@ -183,7 +183,7 @@ const createLinearGradient = (
 
   let x1 = gradient.props.x1 || 0;
   let y1 = gradient.props.y1 || 0;
-  let x2 = gradient.props.x2 || 1;
+  let x2 = gradient.props.x2 ?? 1;
   let y2 = gradient.props.y2 || 0;
 
   if (units === 'objectBoundingBox') {

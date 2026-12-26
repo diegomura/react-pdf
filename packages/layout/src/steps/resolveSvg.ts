@@ -53,8 +53,8 @@ const STYLE_PROPS = [
   'stopOpacity',
 ];
 
-const VERTICAL_PROPS = ['y', 'y1', 'y2', 'dy', 'height', 'cy', 'ry'];
-const HORIZONTAL_PROPS = ['x', 'x1', 'x2', 'dx', 'width', 'cx', 'rx'];
+const VERTICAL_PROPS = ['y', 'y1', 'y2', 'height', 'cy', 'ry'];
+const HORIZONTAL_PROPS = ['x', 'x1', 'x2', 'width', 'cx', 'rx'];
 
 const isSvg = (node: SafeNode): node is SafeSvgNode => node.type === P.Svg;
 
@@ -83,6 +83,34 @@ const parsePercent = (value) => {
   return match ? match.percent : parseFloat(value);
 };
 
+const TEXT_OFFSET = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]+)?$/;
+
+const parseTextOffset =
+  (container: Container, axis: 'width' | 'height') =>
+  (value: string | number) => {
+    if (typeof value !== 'string')
+      return Number.isFinite(value) ? value : undefined;
+
+    const raw = value.trim().toLowerCase();
+    const match = TEXT_OFFSET.exec(raw);
+    if (!match) return undefined;
+
+    const [, amount, unit] = match;
+    // The element's font size is only known after SVG prop inheritance.
+    if (unit === 'em') return raw;
+
+    let offset = Number(amount);
+    if (unit === '%') {
+      offset *= container[axis] / 100;
+    } else if (unit && unit !== 'px') {
+      const scale = resolveStyle(container, { [axis]: `1${unit}` })[axis];
+      if (typeof scale !== 'number') return undefined;
+      offset *= scale;
+    }
+
+    return Number.isFinite(offset) ? offset : undefined;
+  };
+
 const parseTransform = (container: Container) => (value) => {
   return resolveStyle(container, { transform: value }).transform;
 };
@@ -109,8 +137,8 @@ const parseProps =
         y: parseFloat,
         y1: parseFloat,
         y2: parseFloat,
-        dx: parseFloat,
-        dy: parseFloat,
+        dx: parseTextOffset(container, 'width'),
+        dy: parseTextOffset(container, 'height'),
         r: parseFloat,
         rx: parseFloat,
         ry: parseFloat,

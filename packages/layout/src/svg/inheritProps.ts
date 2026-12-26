@@ -50,6 +50,11 @@ const getInheritProps = (node) => {
   return pick(svgInheritedProps, props);
 };
 
+const resolveEmOffset = (value: string, fontSize = 18) => {
+  const offset = Number(value.slice(0, -2)) * fontSize;
+  return Number.isFinite(offset) ? offset : undefined;
+};
+
 const inheritProps = (node: SafeNode) => {
   if (!node.children) return node;
 
@@ -57,6 +62,14 @@ const inheritProps = (node: SafeNode) => {
 
   const children = node.children.map((child) => {
     const props = Object.assign({}, inheritedProps, child.props || {});
+
+    if (child.type === P.Text || child.type === P.Tspan) {
+      if (typeof props.dx === 'string')
+        props.dx = resolveEmOffset(props.dx, props.fontSize);
+      if (typeof props.dy === 'string')
+        props.dy = resolveEmOffset(props.dy, props.fontSize);
+    }
+
     const newChild = Object.assign({}, child, { props });
     return inheritProps(newChild);
   });

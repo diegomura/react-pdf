@@ -1,4 +1,5 @@
 import * as P from '@react-pdf/primitives';
+import type { Font } from '@react-pdf/font';
 import { SafeStyle, StyleProp } from '@react-pdf/stylesheet';
 
 import { YogaNode } from 'yoga-layout/load';
@@ -25,5 +26,6 @@ export type CanvasNode = {
 
 export type SafeCanvasNode = Omit<CanvasNode, 'style'> & {
   style: SafeStyle;
+  font?: Font;
   wasSplit: boolean;
 };

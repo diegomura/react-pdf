@@ -43,11 +43,20 @@ const availableMethods = [
 // Gradients are returned so stops can be added before passing them to fill
 const gradientMethods = ['linearGradient', 'radialGradient'];
 
-const painter = (ctx: Context) => {
+const painter = (ctx: Context, font?: SafeCanvasNode['font']) => {
+  let defaultFont = font?.type === 'STANDARD' ? font.fullName : font;
+
   const p = availableMethods.reduce(
     (acc, prop) => ({
       ...acc,
       [prop]: (...args: any) => {
+        // Only select a font when drawing text, and respect explicit font calls.
+        if (prop === 'font') defaultFont = undefined;
+        if (prop === 'text' && defaultFont) {
+          ctx.font(defaultFont);
+          defaultFont = undefined;
+        }
+
         // @ts-expect-error ctx[prop] is a function
         const result = ctx[prop](...args);
         return gradientMethods.includes(prop) ? result : p;
@@ -81,7 +90,7 @@ const renderCanvas = (ctx: Context, node: SafeCanvasNode) => {
   ctx.save().translate(left + paddingLeft, top + paddingTop);
 
   if (node.props.paint) {
-    node.props.paint(painter(ctx), availableWidth, availableHeight);
+    node.props.paint(painter(ctx, node.font), availableWidth, availableHeight);
   }
 
   ctx.restore();

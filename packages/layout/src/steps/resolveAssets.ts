@@ -45,13 +45,20 @@ const fetchAssets = (
       const fontFamilies = castArray(n.style.fontFamily);
 
       promises.push(
-        ...fontFamilies.map((fontFamily) =>
-          fontStore.load({
+        ...fontFamilies.map((fontFamily, index) => {
+          const descriptor = {
             fontFamily,
             fontStyle: n.style.fontStyle,
             fontWeight: n.style.fontWeight,
-          }),
-        ),
+          };
+          const loading = fontStore.load(descriptor);
+
+          if (n.type !== P.Canvas || index !== 0) return loading;
+
+          return loading.then(() => {
+            n.font = fontStore.getFont(descriptor)?.data;
+          });
+        }),
       );
     }
 

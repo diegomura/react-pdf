@@ -1,3 +1,4 @@
+import { isNil } from '@react-pdf/fns';
 import { SafeImageNode } from '@react-pdf/layout';
 
 import { Context } from '../types';
@@ -31,12 +32,12 @@ const renderImage = (ctx: Context, node: SafeImageNode) => {
 
   ctx.save();
 
-  ctx
-    .fillOpacity(opacity || 1)
-    .image(node.image.data, x + paddingLeft, y + paddingTop, {
-      width,
-      height,
-    });
+  if (!isNil(opacity)) ctx.fillOpacity(opacity);
+
+  ctx.image(node.image.data, x + paddingLeft, y + paddingTop, {
+    width,
+    height,
+  });
 
   ctx.restore();
 };

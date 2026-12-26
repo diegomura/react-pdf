@@ -57,7 +57,7 @@ const setFillOpacity = (ctx: Context, node: SafeNode) => {
   if (!node.props) return;
   if (!('fillOpacity' in node.props)) return;
 
-  const fillOpacity = node.props.fillOpacity || null;
+  const fillOpacity = node.props.fillOpacity;
   if (!isNil(fillOpacity)) ctx.fillOpacity(fillOpacity);
 };
 

@@ -6,6 +6,7 @@ import hasDynamic from '../node/hasDynamic';
 import renderDynamic from '../node/renderDynamic';
 import relayoutPage from '../steps/relayoutPage';
 import fromPage from './fromPage';
+import measure from './measure';
 import toFlow from './toFlow';
 import {
   PageLayout,
@@ -103,7 +104,9 @@ const splitPage = (
   const pageCtx: PageCtx = { props, page, fontStore, yoga };
   const content = collectContent(page as unknown as SafeNode);
 
-  const paginator = createPaginator(toFlow(content, pageCtx));
+  const paginator = createPaginator(
+    toFlow(content, (node, pageNumber) => measure(node, pageCtx, pageNumber)),
+  );
 
   const instantiate = (pageProps: DynamicPageProps, payload: SafeNode[]) =>
     instantiateTemplate(template, pageProps, payload).map((node) =>

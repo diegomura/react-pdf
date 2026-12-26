@@ -447,6 +447,7 @@ type Style = {
   zIndex?: number | string;
   overflow?: 'hidden';
   aspectRatio?: number | string;
+  columnCount?: number | string;
 
   // Colors
   backgroundColor?: string;

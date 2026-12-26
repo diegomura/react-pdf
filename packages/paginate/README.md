@@ -103,6 +103,7 @@ A measured, indivisible (or splittable) unit of content.
 {
   box: Box;
   split?: (avail: number) => [LeafNode, LeafNode] | null;
+  splitsAnywhere?: boolean;
   absolute?: boolean;
 }
 ```
@@ -111,6 +112,10 @@ If `split` is provided and the leaf doesn't fit, the engine calls it with the
 available content height (margins already accounted for). Return the fragment
 that fits and the remainder, or `null` to move the whole leaf to the next
 page. Remainders may split again on later pages.
+
+Set `splitsAnywhere` if the split has no natural places, as lines are for a
+text. To balance columns, the engine then splits the leaf only if the content
+needs it.
 
 An `absolute` leaf takes no space and never splits: it lands on the page the
 flow reaches it on, in source order, and its box passes through untouched —
@@ -134,6 +139,28 @@ page bottom on its own.
 A column whose children overlap vertically (flex-wrap into visual columns)
 is treated as an unsplittable leaf: its boxes no longer describe a vertical
 flow, so there is nowhere sane to break inside it.
+
+### `ColumnsNode`
+
+Columns side by side that share one flow of content.
+
+```ts
+{
+  box: Box;
+  children: FlowNode[];
+  columns: { box: Box; data?: unknown }[];
+  balanced?: boolean;
+}
+```
+
+The children fill the columns one after another and continue on the next page.
+Where the flow ends, the columns are balanced. Measure the children one below
+the other, at the width of a column.
+
+To get balanced columns before pagination, for example to measure what stands
+around them, place the node alone on a page with the height `Infinity`. Then
+set `balanced` and the height of the result: if this height fits on the page,
+the node comes back without children, and `data` stays as it is.
 
 ### `LazyNode`
 

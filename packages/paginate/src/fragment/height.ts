@@ -1,5 +1,6 @@
 import isRow from '../item/isRow';
 import isColumn from '../item/isColumn';
+import isColumns from '../item/isColumns';
 import isLazy from '../item/isLazy';
 import isPenalty from '../item/isPenalty';
 import { Fragment } from '../types';
@@ -21,6 +22,8 @@ const height = (fragment: Fragment): number => {
   if (isColumn(item)) {
     return fragment.children.reduce((acc, child) => acc + height(child), 0);
   }
+
+  if (isColumns(item)) return fragment.height ?? item.height ?? 0;
 
   return item.height;
 };

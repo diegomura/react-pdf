@@ -2,6 +2,7 @@ import isRow from '../item/isRow';
 import restoreLazy from '../lazy/restore';
 import { DONE } from '../step';
 import { place as placeRow } from '../fit/row';
+import reach from '../fragment/reach';
 import { Fragment, State, StepResult } from '../types';
 
 const spillOntoOwnPage = (
@@ -28,13 +29,13 @@ const spillOntoOwnPage = (
 
   if (isRow(item)) {
     const placedChildren =
-      placeRow(fragment, height, state.pageNumber, true)?.placed ?? [];
+      placeRow(fragment, Infinity, state.pageNumber, true)?.placed ?? [];
 
     const placed = [
       {
         item,
         y: 0,
-        height,
+        height: reach(placedChildren),
         part: { isFirst, isLast: true },
         children: placedChildren,
       },

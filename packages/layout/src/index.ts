@@ -6,6 +6,8 @@ import resolveZIndex from './steps/resolveZIndex';
 import resolveAssets from './steps/resolveAssets';
 import resolveStyles from './steps/resolveStyles';
 import resolveFloats from './steps/resolveFloats';
+import balanceColumns from './steps/balanceColumns';
+import resolveColumns, { hasColumns } from './steps/resolveColumns';
 import resolveOrigins from './steps/resolveOrigins';
 import resolveBookmarks from './steps/resolveBookmarks';
 import resolvePageSizes from './steps/resolvePageSizes';
@@ -19,16 +21,17 @@ import resolvePercentRadius from './steps/resolvePercentRadius';
 import resolvePercentHeight from './steps/resolvePercentHeight';
 import resolveLinkSubstitution from './steps/resolveLinkSubstitution';
 import resolvePaginationNext from './paginate';
-import { SafeDocumentNode } from './types';
+import { SafeDocumentNode, SafeNode } from './types';
 
 // The new engine is opt-in until the cutover major. Engines work on whole
 // documents, so any page asking for it — or using `layout`, which requires
-// it — switches the document.
+// it — switches the document. Columns continue on the next page only there.
 const wantsNextPagination = (root: SafeDocumentNode) =>
   root.children.some(
     (page) =>
       (page.props as any)?.experimentalPagination ||
-      (page.props as any)?.layout,
+      (page.props as any)?.layout ||
+      hasColumns(page as unknown as SafeNode),
   );
 
 const paginationStep = (root: SafeDocumentNode, fontStore) =>
@@ -45,11 +48,13 @@ const layout = asyncCompose(
   resolveFloats,
   resolvePercentRadius,
   resolveDimensions,
+  balanceColumns,
   resolveSvg,
   resolveAssets,
   resolveInheritance,
   resolvePercentHeight,
   resolvePagePaddings,
+  resolveColumns,
   resolveStyles,
   resolveLinkSubstitution,
   resolveBookmarks,

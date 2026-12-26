@@ -21,6 +21,8 @@ export interface LeafNode {
    * move the whole leaf to the next page.
    */
   split?: (avail: number) => [LeafNode, LeafNode] | null;
+  /** The split has no natural places, such as lines: balanced columns avoid it. */
+  splitsAnywhere?: boolean;
   /** Takes no space and never splits; lands where the flow reaches it. */
   absolute?: boolean;
   repeat?: boolean;
@@ -41,6 +43,23 @@ export interface ContainerNode {
   id?: string;
 }
 
+/**
+ * Columns without edges of their own. The children are one flow that fills
+ * them one after another, before it goes on on the next page.
+ */
+export interface ColumnsNode {
+  box: Box;
+  children: FlowNode[];
+  columns: { box: Box; data?: unknown }[];
+  /** `data` already holds the content in balance, at the height of the box. */
+  balanced?: boolean;
+  repeat?: boolean;
+  break?: boolean;
+  minPresenceAhead?: number;
+  data?: unknown;
+  id?: string;
+}
+
 // Content not knowable until its page is: materialize runs when the engine
 // reaches the node. The box is first-pass geometry, used only to derive the
 // blank space between the node and its siblings.
@@ -53,7 +72,7 @@ export interface LazyNode {
   id?: string;
 }
 
-export type FlowNode = LeafNode | ContainerNode | LazyNode;
+export type FlowNode = LeafNode | ContainerNode | ColumnsNode | LazyNode;
 
 export interface PlacedNode {
   /**

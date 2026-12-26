@@ -1,4 +1,5 @@
 import { evolve, matchPercent } from '@react-pdf/fns';
+import isColumns from '../node/isColumns';
 import { Box, SafeNode } from '../types';
 
 const resolveRadius = (box: Box) => (value: number | `${string}%`) => {
@@ -31,6 +32,12 @@ const resolvePercentRadius = (node: SafeNode): SafeNode => {
   if (!node.children) return newNode;
 
   const children = node.children.map(resolvePercentRadius);
+
+  if (isColumns(node) && node.flow) {
+    const flow = node.flow.map(resolvePercentRadius);
+
+    return Object.assign({}, newNode, { children, flow });
+  }
 
   return Object.assign({}, newNode, { children });
 };

@@ -6,6 +6,7 @@ import {
   ZERO_TOP_BOX,
   ZERO_TOP_STYLE,
 } from '../node/splitEdges';
+import isColumns from '../node/isColumns';
 import { SafeNode } from '../types';
 
 const numeric = (value: unknown): number =>
@@ -18,8 +19,8 @@ const marginBottom = (node: SafeNode) => numeric(node.box?.marginBottom);
 // A container that starts and ends here keeps its subtree untouched: the yoga
 // boxes below it are still valid, and out-of-flow children the engine never
 // saw stay where they are.
-const isWhole = (placed: PlacedNode) =>
-  placed.part.isFirst && placed.part.isLast;
+const isWhole = ({ part, children = [] }: PlacedNode): boolean =>
+  part.isFirst && part.isLast && children.every(isWhole);
 
 const rebuild = (placed: PlacedNode): SafeNode[] => {
   const node = placed.data as SafeNode | undefined;
@@ -66,6 +67,7 @@ const rebuild = (placed: PlacedNode): SafeNode[] => {
         ...(isFirst ? {} : ZERO_TOP_STYLE),
         ...(isLast ? {} : ZERO_BOTTOM_STYLE),
       },
+      ...(isColumns(node) ? { flow: null } : {}),
       ...(isFirst ? {} : { props: { ...node.props, bookmark: null } }),
       children: placed.children.flatMap(rebuild),
     } as SafeNode,

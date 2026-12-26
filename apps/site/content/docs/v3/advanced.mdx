@@ -97,6 +97,30 @@ Just by that, the `<View />` component will be placed repeatedly throughout all 
 
 <Example name="fixed-components" />
 
+### Columns
+
+Set `columnCount` on a `<View />` to lay out its content in columns of the same width, with `columnGap` between them:
+
+```jsx
+import { Document, Page, Text, View } from '@react-pdf/renderer'
+
+const doc = () => (
+  <Document>
+    <Page wrap>
+      <View style={{ columnCount: 2, columnGap: 16 }}>
+        <Text>
+          // long text here
+        </Text>
+      </View>
+    </Page>
+  </Document>
+);
+```
+
+The content fills one column after the other and continues on the next page. Where it ends, the columns get about the same height. Inside columns, `wrap={false}`, `minPresenceAhead`, `orphans` and `widows` work as they do on a page.
+
+The children stand one below the other, so `flexDirection` and `flexWrap` have no effect on them. An absolute child is on the first page of the view if it comes before the other children, and on the last page if it comes after one of them.
+
 ---
 ## Document Navigation
 

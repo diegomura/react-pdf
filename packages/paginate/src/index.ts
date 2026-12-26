@@ -6,6 +6,7 @@ export type {
   FlowNode,
   LeafNode,
   ContainerNode,
+  ColumnsNode,
   LazyNode,
   PlacedNode,
 } from './paginator/types';

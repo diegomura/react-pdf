@@ -248,6 +248,7 @@ export type LayoutStyle = {
   aspectRatio?: number | string;
   bottom?: number | string;
   clear?: Clear;
+  columnCount?: number | string;
   display?: Display;
   float?: Float;
   left?: number | string;
@@ -265,6 +266,7 @@ export type LayoutSafeStyle = LayoutExpandedStyle & {
   aspectRatio?: number;
   bottom?: number;
   clear?: Clear;
+  columnCount?: number;
   float?: Float;
   left?: number;
   right?: number;

@@ -1,17 +1,16 @@
 import * as P from '@react-pdf/primitives';
-import type { FlowNode, LeafNode } from '@react-pdf/paginate';
+import type { ColumnsNode, FlowNode, LeafNode } from '@react-pdf/paginate';
 
 import getWrap from '../node/getWrap';
 import isFixed from '../node/isFixed';
-import renderDynamic from '../node/renderDynamic';
-import relayoutPage from '../steps/relayoutPage';
 import splitBox from '../node/splitBox';
 import { ZERO_BOTTOM_BOX, ZERO_TOP_BOX } from '../node/splitEdges';
 import splitText from '../text/splitText';
 import hasDynamic from '../node/hasDynamic';
+import isColumns from '../node/isColumns';
 import isDynamic from '../node/isDynamic';
-import { SafeNode, SafePageNode, SafeTextNode } from '../types';
-import { PageCtx } from './types';
+import { SafeColumnsNode, SafeNode, SafeTextNode } from '../types';
+import { Measure } from './types';
 
 const isText = (node: SafeNode): node is SafeTextNode => node.type === P.Text;
 
@@ -82,61 +81,23 @@ const leafOf = (node: SafeNode): LeafNode => ({
   id: node.type,
   data: node,
   split: splitOf(node),
+  splitsAnywhere: !isText(node),
 });
 
-// Re-render a dynamic subtree and measure it at the width the first pass
-// gave it. A throwaway page runs it through the standard style and yoga
-// steps; like the first pass, it has no height constraint so content can
-// be any length.
-const measure = (
-  node: SafeNode,
-  ctx: PageCtx,
-  pageNumber: number,
-): SafeNode => {
-  const { page } = ctx;
-  const rendered = renderDynamic(ctx.props(pageNumber), node);
-
-  const width =
-    (node.box?.width || page.box?.width || 0) +
-    numeric(node.box?.marginLeft) +
-    numeric(node.box?.marginRight);
-
-  const fake = {
-    type: P.Page,
-    props: { dpi: (page.props as any)?.dpi },
-    style: {
-      width,
-      height: page.style?.height,
-      fontSize: page.style?.fontSize,
-    },
-    box: { width },
-    children: [rendered],
-  };
-
-  const laid = relayoutPage(
-    fake as any,
-    ctx.fontStore,
-    ctx.yoga,
-  ) as SafePageNode;
-  const measured = laid.children![0] as SafeNode;
-
-  return { ...measured, box: { ...measured.box, top: 0 } } as SafeNode;
-};
-
-const lazyOf = (node: SafeNode, ctx: PageCtx): FlowNode => ({
+const lazyOf = (node: SafeNode, measure: Measure): FlowNode => ({
   box: boxOf(node),
   id: node.type,
-  materialize: ({ pageNumber }) => toItem(measure(node, ctx, pageNumber), ctx),
+  materialize: ({ pageNumber }) => toItem(measure(node, pageNumber), measure),
 });
 
 // Absolutes ride the stream as zero-height leaves; dynamic ones are lazies.
-const absoluteOf = (node: SafeNode, ctx: PageCtx): FlowNode => {
-  if (hasDynamic(node)) {
+const absoluteOf = (node: SafeNode, measure?: Measure): FlowNode => {
+  if (measure && hasDynamic(node)) {
     return {
       box: boxOf(node),
       id: node.type,
       materialize: ({ pageNumber }) =>
-        absoluteOf(measure(node, ctx, pageNumber), ctx),
+        absoluteOf(measure(node, pageNumber), measure),
     };
   }
 
@@ -157,14 +118,26 @@ const withFlags = (child: SafeNode, node: FlowNode): FlowNode => {
   };
 };
 
-const containerOf = (node: SafeNode, ctx: PageCtx): FlowNode => ({
+const childrenOf = (children: SafeNode[], measure?: Measure): FlowNode[] =>
+  children.map((child) => withFlags(child, toItem(child, measure)));
+
+const containerOf = (node: SafeNode, measure?: Measure): FlowNode => ({
   box: boxOf(node),
   id: node.type,
   data: node,
   direction: isRow(node) ? 'row' : 'column',
-  children: (node.children || []).map((child) =>
-    withFlags(child, toItem(child, ctx)),
-  ),
+  children: childrenOf(node.children || [], measure),
+});
+
+// The first column holds everything until the content is spread. Dynamic
+// content gets its height only on its page, so it is spread again there.
+const columnsOf = (node: SafeColumnsNode, measure?: Measure): ColumnsNode => ({
+  box: boxOf(node),
+  id: node.type,
+  data: node,
+  balanced: !!node.flow && !hasDynamic(node),
+  children: childrenOf(node.flow || node.children[0].children, measure),
+  columns: node.children.map((data) => ({ box: boxOf(data), data })),
 });
 
 type NodeKind = 'lazy' | 'leaf' | 'container';
@@ -183,26 +156,28 @@ const kindOf = (node: SafeNode, children: SafeNode[]): NodeKind => {
   return 'container';
 };
 
-const toItem = (node: SafeNode, ctx: PageCtx): FlowNode => {
-  if (isAbsolute(node)) return absoluteOf(node, ctx);
+const toItem = (node: SafeNode, measure?: Measure): FlowNode => {
+  if (isAbsolute(node)) return absoluteOf(node, measure);
+  if (isColumns(node)) return columnsOf(node, measure);
 
   const children = flowChildren(node);
 
   switch (kindOf(node, children)) {
     case 'lazy':
-      return lazyOf(node, ctx);
+      return measure ? lazyOf(node, measure) : leafOf(node);
     case 'leaf':
       return leafOf(node);
     default:
-      return containerOf(node, ctx);
+      return containerOf(node, measure);
   }
 };
 
 // Page content as public flow nodes: geometry copied from yoga boxes, react-pdf
 // props mapped to flags, splitting and dynamic re-rendering left as closures.
-const toFlow = (nodes: SafeNode[], ctx: PageCtx): FlowNode[] =>
+// Without `measure`, dynamic nodes keep the size of the first pass.
+const toFlow = (nodes: SafeNode[], measure?: Measure): FlowNode[] =>
   nodes.map((child) => {
-    const node = withFlags(child, toItem(child, ctx));
+    const node = withFlags(child, toItem(child, measure));
     const shouldBreak = 'break' in child.props && child.props.break;
 
     return shouldBreak ? { ...node, break: true } : node;

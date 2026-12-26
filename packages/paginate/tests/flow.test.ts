@@ -4,6 +4,7 @@ import createPaginator from '../src/paginator';
 import toItems from '../src/paginator/toItems';
 import {
   Box,
+  ColumnsNode,
   ContainerNode,
   FlowNode,
   LazyNode,
@@ -271,5 +272,102 @@ describe('flow output', () => {
       part: { isFirst: false, isLast: true },
       children: [{ data: 'b', box: { top: 0, height: 60 } }],
     });
+  });
+});
+
+describe('columns', () => {
+  const columns = (
+    top: number,
+    children: FlowNode[],
+    rest: Partial<ColumnsNode> = {},
+  ): ColumnsNode => ({
+    box: box(top, 0),
+    data: 'columns',
+    children,
+    columns: [
+      { box: box(0, 0), data: 'left' },
+      { box: box(0, 0), data: 'right' },
+    ],
+    ...rest,
+  });
+
+  const leaves = (count: number, height: number) =>
+    Array.from({ length: count }, (_, i) =>
+      leaf(i * height, height, { data: i }),
+    );
+
+  const paginate = (nodes: FlowNode[], height: number) => {
+    const paginator = createPaginator(nodes);
+    const pages = [];
+
+    while (!paginator.done) pages.push(paginator.next(height));
+
+    return pages.map((page) =>
+      page.map(({ data, box: { top, height: h }, children }) => ({
+        data,
+        top,
+        height: h,
+        columns: children?.map((column) =>
+          column.children!.map((child) => child.data),
+        ),
+      })),
+    );
+  };
+
+  test('fill one after another, continue, and end balanced', () => {
+    expect(paginate([columns(0, leaves(12, 20))], 100)).toEqual([
+      [
+        {
+          data: 'columns',
+          top: 0,
+          height: 100,
+          columns: [
+            [0, 1, 2, 3, 4],
+            [5, 6, 7, 8, 9],
+          ],
+        },
+      ],
+      [{ data: 'columns', top: 0, height: 20, columns: [[10], [11]] }],
+    ]);
+  });
+
+  test('stay as they are if they are balanced and fit', () => {
+    const balanced = { balanced: true, box: box(0, 40) };
+    const node = columns(0, leaves(4, 20), balanced);
+
+    expect(paginate([node, leaf(40, 60, { data: 'below' })], 100)).toEqual([
+      [
+        { data: 'columns', top: 0, height: 40, columns: [] },
+        { data: 'below', top: 40, height: 60 },
+      ],
+    ]);
+    expect(paginate([node], 30)[0][0].columns).toEqual([[0], [1]]);
+  });
+
+  test('move on if only a repeated header fits below other content', () => {
+    const [header, body] = leaves(2, 30);
+    const pages = paginate(
+      [
+        leaf(0, 60, { data: 'above' }),
+        columns(60, [{ ...header, repeat: true }, body]),
+      ],
+      100,
+    );
+
+    expect(pages.map((page) => page.map(({ data }) => data))).toEqual([
+      ['above'],
+      ['columns'],
+    ]);
+    expect(pages[1][0].columns).toEqual([[0, 1], []]);
+  });
+
+  test('continue after a forced break before content that does not fit', () => {
+    const [first, ...rest] = leaves(3, 80);
+    const pages = paginate(
+      [columns(0, [first, ...rest.map((node) => ({ ...node, break: true }))])],
+      50,
+    );
+
+    expect(pages.flatMap(([node]) => node.columns!.flat())).toEqual([0, 1, 2]);
   });
 });

@@ -1,5 +1,11 @@
 import { Item, LeafItem, SpacerItem } from '../types';
-import { ContainerNode, FlowNode, LazyNode, LeafNode } from './types';
+import {
+  ColumnsNode,
+  ContainerNode,
+  FlowNode,
+  LazyNode,
+  LeafNode,
+} from './types';
 
 const FORCE_BREAK: Item = { kind: 'penalty', type: 'force' };
 
@@ -14,6 +20,8 @@ const presenceWindow = (ahead: number): Item => ({
 
 const isContainer = (node: FlowNode): node is ContainerNode =>
   'children' in node;
+
+const isColumns = (node: FlowNode): node is ColumnsNode => 'columns' in node;
 
 const isLazy = (node: FlowNode): node is LazyNode => 'materialize' in node;
 
@@ -98,13 +106,28 @@ const leafOf = (node: LeafNode): LeafItem => ({
   id: node.id,
   data: node,
   split: node.absolute ? undefined : splitOf(node),
+  splitsAnywhere: node.splitsAnywhere,
 });
 
-const lazyOf = (node: LazyNode): Item => ({
-  kind: 'lazy',
-  id: node.id,
-  materialize: (ctx) => [toItem(node.materialize(ctx))],
-});
+// Columns fill the same page many times to get balanced, so the output stays
+// until the page changes.
+const lazyOf = (node: LazyNode): Item => {
+  let pageNumber: number;
+  let items: Item[];
+
+  return {
+    kind: 'lazy',
+    id: node.id,
+    materialize: (ctx) => {
+      if (ctx.pageNumber !== pageNumber) {
+        pageNumber = ctx.pageNumber;
+        items = [toItem(node.materialize(ctx))];
+      }
+
+      return items;
+    },
+  };
+};
 
 // The node's edges (margin + border + padding) stack as spacers above and
 // below its body, riding on a column so they continue across page breaks.
@@ -213,10 +236,30 @@ const columnOf = (node: ContainerNode): Item => {
   );
 };
 
+const columnsOf = (node: ColumnsNode): Item => ({
+  kind: 'column',
+  id: node.id,
+  data: node,
+  children: [
+    {
+      kind: 'columns',
+      height: node.balanced ? node.box.height : undefined,
+      children: itemsOf(node.children),
+      columns: node.columns.map((column) => ({
+        kind: 'column',
+        data: column,
+        children: [],
+      })),
+    },
+  ],
+});
+
 const toItem = (node: FlowNode): Item => {
   validate(node);
 
   if (isLazy(node)) return lazyOf(node);
+
+  if (isColumns(node)) return columnsOf(node);
 
   if (isContainer(node)) {
     return node.direction === 'row' ? rowOf(node) : columnOf(node);

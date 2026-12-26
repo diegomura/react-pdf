@@ -3,6 +3,7 @@ import { isNil, compose } from '@react-pdf/fns';
 import FontStore from '@react-pdf/font';
 
 import getMargin from '../node/getMargin';
+import isColumns from '../node/isColumns';
 import getPadding from '../node/getPadding';
 import getPosition from '../node/getPosition';
 import getDimension from '../node/getDimension';
@@ -62,6 +63,7 @@ import {
   SafeDocumentNode,
   SafeNode,
   SafePageNode,
+  SafeViewNode,
   YogaInstance,
 } from '../types';
 
@@ -86,11 +88,13 @@ const setNodeHeight = (node: SafeNode) => {
  * @param node
  */
 const setYogaValues = (node: SafeNode) => {
+  const { pinnedWidth } = node as SafeViewNode;
+
   compose(
     setNodeHeight(node),
     setWidth(node.style.width),
-    setMinWidth(node.style.minWidth),
-    setMaxWidth(node.style.maxWidth),
+    setMinWidth(pinnedWidth ?? node.style.minWidth),
+    setMaxWidth(pinnedWidth ?? node.style.maxWidth),
     setMinHeight(node.style.minHeight),
     setMaxHeight(node.style.maxHeight),
     setMarginTop(node.style.marginTop),
@@ -155,6 +159,11 @@ const setMeasureFunc = (node, page, fontStore) => {
 
   if (isSvg(node)) {
     yogaNode.setMeasureFunc(measureSvg(page, node));
+  }
+
+  // Empty columns take the space that there is, as a long text does
+  if (isColumns(node) && node.children.length === 0) {
+    yogaNode.setMeasureFunc((width) => ({ width: width || 0, height: 0 }));
   }
 
   return node;

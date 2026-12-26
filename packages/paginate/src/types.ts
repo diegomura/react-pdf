@@ -5,6 +5,7 @@ export interface LeafItem {
   repeat?: boolean;
   data?: unknown;
   split?: (availHeight: number) => { current: LeafItem; next: LeafItem } | null;
+  splitsAnywhere?: boolean;
 }
 
 // Behaviorally identical to a leaf — the kind exists so consumers can tell
@@ -35,6 +36,18 @@ export interface RowItem {
   children: Item[];
 }
 
+/** One flow of children that fills the columns one after another. */
+export interface ColumnsItem {
+  kind: 'columns';
+  id?: string;
+  repeat?: boolean;
+  data?: unknown;
+  /** Set if the columns already hold their content in balance. */
+  height?: number;
+  children: Item[];
+  columns: ColumnItem[];
+}
+
 export interface PenaltyItem {
   kind: 'penalty';
   type: 'forbid' | 'force';
@@ -56,6 +69,7 @@ export type Item =
   | SpacerItem
   | ColumnItem
   | RowItem
+  | ColumnsItem
   | PenaltyItem
   | LazyItem;
 
@@ -78,6 +92,8 @@ export interface Fragment {
   isFirst: boolean;
   children: Fragment[];
   origin?: LazyItem;
+  /** Height of placed columns, which their children don't tell. */
+  height?: number;
 }
 
 export interface FillResult {

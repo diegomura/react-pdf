@@ -44,7 +44,8 @@ const availableMethods = [
 const gradientMethods = ['linearGradient', 'radialGradient'];
 
 const painter = (ctx: Context, font?: SafeCanvasNode['font']) => {
-  let defaultFont = font?.type === 'STANDARD' ? font.fullName : font;
+  let defaultFont: string | SafeCanvasNode['font'] =
+    font?.type === 'STANDARD' ? font.fullName : (font ?? 'Helvetica');
 
   const p = availableMethods.reduce(
     (acc, prop) => ({

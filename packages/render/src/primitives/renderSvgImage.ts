@@ -8,7 +8,7 @@ const renderImage = (ctx: Context, node: SafeImageNode) => {
 
   const { x = 0, y = 0 } = node.props;
   const { width, height, opacity } = node.style;
-  const paddingTop = node.box.paddingLeft || 0;
+  const paddingTop = node.box.paddingTop || 0;
   const paddingLeft = node.box.paddingLeft || 0;
 
   if (width === 0 || height === 0) {

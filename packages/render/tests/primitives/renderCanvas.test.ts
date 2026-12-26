@@ -31,6 +31,67 @@ describe('primitive renderCanvas', () => {
     renderCanvas(ctx, node);
   });
 
+  test.each([
+    { type: 'TTF', fullName: 'Sarabun-Regular' },
+    { type: 'STANDARD', fullName: 'Helvetica-Bold' },
+  ])(
+    'uses the resolved $type font for text until the painter selects another',
+    (font) => {
+      const ctx = createCTX();
+      const box = { top: 20, left: 40, width: 140, height: 200 };
+      const paint: SafeCanvasNode['props']['paint'] = (p) => {
+        p.rect(0, 0, 5, 5).fill();
+        expect(ctx.font).not.toHaveBeenCalled();
+        p.text('first').font('Courier').text('second');
+        return null;
+      };
+      const node = {
+        type: P.Canvas,
+        box,
+        font,
+        props: { paint },
+      } as SafeCanvasNode;
+
+      renderCanvas(ctx, node);
+
+      expect(ctx.font.mock.calls).toEqual([
+        [font.type === 'TTF' ? font : 'Helvetica-Bold'],
+        ['Courier'],
+      ]);
+    },
+  );
+
+  test('does not select the style font if the painter sets its own first', () => {
+    const ctx = createCTX();
+    const box = { top: 20, left: 40, width: 140, height: 200 };
+    const font = { type: 'STANDARD', fullName: 'Helvetica-Bold' };
+    const paint: SafeCanvasNode['props']['paint'] = (p) =>
+      p.font('Courier').text('hello');
+    const node = {
+      type: P.Canvas,
+      box,
+      font,
+      props: { paint },
+    } as SafeCanvasNode;
+
+    renderCanvas(ctx, node);
+
+    expect(ctx.font.mock.calls).toEqual([['Courier']]);
+  });
+
+  test('uses the default font for an unstyled canvas after a styled one', () => {
+    const ctx = createCTX();
+    const box = { top: 20, left: 40, width: 140, height: 200 };
+    const paint: SafeCanvasNode['props']['paint'] = (p) => p.text('hello');
+    const node = { type: P.Canvas, box, props: { paint } } as SafeCanvasNode;
+    const font = { type: 'STANDARD', fullName: 'Courier' };
+
+    renderCanvas(ctx, { ...node, font } as SafeCanvasNode);
+    renderCanvas(ctx, node);
+
+    expect(ctx.font.mock.calls).toEqual([['Courier'], ['Helvetica']]);
+  });
+
   test('should remove dangerous methods from passed ctx', () => {
     const ctx = createCTX();
     const box = { top: 20, left: 40, width: 140, height: 200 };

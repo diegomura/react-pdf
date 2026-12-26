@@ -1,5 +1,4 @@
 import isRow from '../item/isRow';
-import restoreLazy from '../lazy/restore';
 import { DONE } from '../step';
 import { place as placeRow } from '../fit/row';
 import { Fragment, State, StepResult } from '../types';
@@ -10,14 +9,6 @@ const spillOntoOwnPage = (
   fragment: Fragment,
   height: number,
 ): StepResult => {
-  const lazyIndex = restoreLazy(state);
-
-  // Nothing fit, but a lazy was pending — hand it back to the next
-  // page so it can re-materialize with the updated pageNumber.
-  if (lazyIndex !== null) {
-    return DONE({ placed: [], remaining: state.fragments.slice(lazyIndex) });
-  }
-
   const { item, isFirst } = fragment;
   const label = 'id' in item && item.id ? ` "${item.id}"` : '';
 

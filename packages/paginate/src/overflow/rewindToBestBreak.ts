@@ -9,9 +9,10 @@ import { BestBreak, State, StepResult } from '../types';
 const rewindToBestBreak = (state: State, bestBreak: BestBreak): StepResult => {
   state.placed.length = bestBreak.placedCount;
 
-  const lazyIndex = restoreLazy(state);
+  // The restored lazy can stand after the break, with other content between.
+  const lazyIndex = restoreLazy(state) ?? Infinity;
   const remaining = state.fragments.slice(
-    lazyIndex ?? bestBreak.remainingIndex,
+    Math.min(lazyIndex, bestBreak.remainingIndex),
   );
 
   return DONE({ placed: state.placed, remaining });

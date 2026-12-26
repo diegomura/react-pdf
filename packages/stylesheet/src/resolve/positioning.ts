@@ -3,32 +3,19 @@ import offsetKeyword from '../utils/offsetKeyword';
 import { processNoopValue } from './utils';
 import { Container, Style, StyleKey } from '../types';
 
-const isVerticalKeyword = (value: string) =>
-  value === 'top' || value === 'bottom';
-
 const processObjectPosition = <K extends StyleKey>(
   key: K,
   value: Style[K],
   container: Container,
 ) => {
-  const match = `${value}`.split(' ');
+  let [xValue, yValue = 'center'] = `${value}`.trim().split(/\s+/);
 
-  let xValue: string;
-  let yValue: string;
-
-  if (match.length === 1) {
-    // Per CSS spec, single vertical keywords (top/bottom) default X to 'center'
-    // Single horizontal keywords (left/right/center) default Y to 'center'
-    if (isVerticalKeyword(match[0])) {
-      xValue = 'center';
-      yValue = match[0];
-    } else {
-      xValue = match[0];
-      yValue = 'center';
-    }
-  } else {
-    xValue = match[0];
-    yValue = match[1];
+  // Keywords can specify the vertical axis first. Lengths keep their order.
+  if (
+    (xValue === 'top' || xValue === 'bottom' || xValue === 'center') &&
+    (yValue === 'left' || yValue === 'right' || yValue === 'center')
+  ) {
+    [xValue, yValue] = [yValue, xValue];
   }
 
   const objectPositionX = offsetKeyword(transformUnit(container, xValue));

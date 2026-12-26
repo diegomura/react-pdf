@@ -34,6 +34,17 @@ describe('resolve stylesheet positioning', () => {
     });
   });
 
+  test.each([
+    ['top right', '100%', '0%'],
+    ['bottom center', '50%', '100%'],
+    ['center left', '0%', '50%'],
+    [' bottom  left ', '0%', '100%'],
+  ])('should resolve object position %s', (objectPosition, x, y) => {
+    const styles = resolveStyle({ objectPosition });
+
+    expect(styles).toEqual({ objectPositionX: x, objectPositionY: y });
+  });
+
   test('should resolve object position left center shorthand', () => {
     const styles = resolveStyle({ objectPosition: 'left center' });
 

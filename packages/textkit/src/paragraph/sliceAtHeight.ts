@@ -17,7 +17,7 @@ const sliceAtHeight = (height: number, paragraph: Paragraph) => {
 
     counter += line.box.height;
 
-    if (counter < height) {
+    if (counter <= height) {
       newBlock.push(line);
     } else {
       break;

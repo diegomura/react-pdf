@@ -1362,6 +1362,38 @@ describe('paginate', () => {
       expect(seenPages).toEqual([1, 2]);
     });
 
+    test('a break before the item in front of a lazy keeps that item', () => {
+      const items: Item[] = [
+        leaf(60, 'a'),
+        leaf(20, 'heading'),
+        { kind: 'penalty', type: 'forbid', ahead: 30 },
+        { kind: 'lazy', materialize: () => [leaf(50, 'm')] },
+      ];
+      const pages = paginateFlow(items, 100);
+
+      expect(pages.map((p) => p.map((c) => c.item.id))).toEqual([
+        ['a'],
+        ['heading', 'm'],
+      ]);
+    });
+
+    test('an oversized lazy gets its own page, flow continues', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const items: Item[] = [
+        leaf(50, 'a'),
+        { kind: 'lazy', materialize: () => [leaf(150, 'm')] },
+        leaf(50, 'b'),
+      ];
+      const pages = paginateFlow(items, 100);
+
+      expect(pages.map((p) => p.map((c) => c.item.id))).toEqual([
+        ['a'],
+        ['m'],
+        ['b'],
+      ]);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
     test('lazy that materializes to empty array on uncommitted page does not loop', () => {
       let callCount = 0;
       const items: Item[] = [

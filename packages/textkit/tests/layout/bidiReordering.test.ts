@@ -250,15 +250,20 @@ describe('bidiReordering', () => {
       yOffset: 0,
     });
 
-    // Shaped left to right: base, its mark, base.
+    // RTL offsets, with glyphs stored in logical order: base, its mark, base.
     const rtlRun = (
       positions: ReturnType<typeof position>[],
       marks: number[],
+      characterSpacing = 0,
     ) => ({
       string: 'abc'.slice(0, positions.length),
       runs: [
         {
-          attributes: { direction: 'rtl' as const, bidiLevel: 1 },
+          attributes: {
+            direction: 'rtl' as const,
+            bidiLevel: 1,
+            characterSpacing,
+          },
           start: 0,
           end: positions.length,
           glyphs: positions.map((_, index) =>
@@ -272,16 +277,14 @@ describe('bidiReordering', () => {
     });
 
     test('should keep a mark over its base after reversing', () => {
-      // The mark sits 300 units into its 500-unit base: 200 back from the pen after it.
+      // Fontkit measures the mark from the start of the base in RTL.
       const string = rtlRun(
-        [position(500), position(0, -200), position(400)],
+        [position(500), position(0, 300), position(400)],
         [1],
       );
 
       const result = bidiReorderingInstance([[string]]);
 
-      // Reversed, the mark is drawn before its base, so it moves forward by the
-      // base's advance and still lands 300 units into it.
       expect(result[0][0].runs[0].positions).toEqual([
         position(400),
         position(0, 300),
@@ -289,9 +292,9 @@ describe('bidiReordering', () => {
       ]);
     });
 
-    test('should move every mark stacked on the same base', () => {
+    test('should keep the offsets of marks stacked on the same base', () => {
       const string = rtlRun(
-        [position(500), position(0, -200), position(0, -150)],
+        [position(500), position(0, 300), position(0, 350)],
         [1, 2],
       );
 
@@ -305,7 +308,7 @@ describe('bidiReordering', () => {
     });
 
     test('should move a mark that letter spacing gave an advance', () => {
-      const string = rtlRun([position(510), position(10, -200)], [1]);
+      const string = rtlRun([position(510), position(10, 300)], [1], 10);
 
       const result = bidiReorderingInstance([[string]]);
 
@@ -315,25 +318,41 @@ describe('bidiReordering', () => {
       ]);
     });
 
-    test('should leave a mark with no base unchanged', () => {
-      const string = rtlRun([position(0, -200), position(500)], [0]);
+    test('should account for spacing between stacked marks and their base', () => {
+      const string = rtlRun(
+        [position(510), position(10, 300), position(10, 350)],
+        [1, 2],
+        10,
+      );
 
       const result = bidiReorderingInstance([[string]]);
 
       expect(result[0][0].runs[0].positions).toEqual([
-        position(500),
-        position(0, -200),
+        position(10, 370),
+        position(10, 310),
+        position(510),
+      ]);
+    });
+
+    test('should leave a mark with no base unchanged', () => {
+      const string = rtlRun([position(10, -200), position(510)], [0], 10);
+
+      const result = bidiReorderingInstance([[string]]);
+
+      expect(result[0][0].runs[0].positions).toEqual([
+        position(510),
+        position(10, -200),
       ]);
     });
 
     test('should not change the original positions', () => {
-      const string = rtlRun([position(500), position(0, -200)], [1]);
+      const string = rtlRun([position(510), position(10, 300)], [1], 10);
 
       bidiReorderingInstance([[string]]);
 
       expect(string.runs[0].positions).toEqual([
-        position(500),
-        position(0, -200),
+        position(510),
+        position(10, 300),
       ]);
     });
   });

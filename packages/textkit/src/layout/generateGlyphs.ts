@@ -59,25 +59,34 @@ const layoutRun = (string: string) => {
 
     if (typeof font === 'string') throw new Error('Invalid font');
 
-    // passing LTR To force fontkit to not reverse the string
+    // Cursive connections and mark offsets depend on the shaping direction.
+    const rtl = (attributes.bidiLevel || 0) % 2 === 1;
     const glyphRun = font[0].layout(
       runString,
       features,
       undefined,
       undefined,
-      'ltr',
+      rtl ? 'rtl' : 'ltr',
     );
 
+    // Fontkit returns RTL runs in visual order. Line breaking and slicing need
+    // logical order until bidiReordering reverses each line independently.
+    let { glyphs } = glyphRun;
     const positions = scalePositions(run, glyphRun.positions);
-    const stringIndices = resolveStringIndices(glyphRun.glyphs);
-    const glyphIndices = resolveGlyphIndices(glyphRun.glyphs);
+    if (glyphRun.direction === 'rtl') {
+      glyphs = [...glyphs].reverse();
+      positions.reverse();
+    }
+
+    const stringIndices = resolveStringIndices(glyphs);
+    const glyphIndices = resolveGlyphIndices(glyphs);
 
     const result: Run = {
       ...run,
       positions,
       stringIndices,
       glyphIndices,
-      glyphs: glyphRun.glyphs,
+      glyphs,
     };
 
     return result;

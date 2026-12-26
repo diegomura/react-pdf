@@ -18,6 +18,10 @@ const __dirname = path.dirname(__filename);
 const LATIN_FONT_PATH = path.resolve(__dirname, './assets/latin.ttf');
 const BENGALI_FONT_PATH = path.resolve(__dirname, './assets/bengali.ttf');
 const THAI_FONT_PATH = path.resolve(__dirname, './assets/thai.ttf');
+const CAIRO_FONT_PATH = path.resolve(
+  __dirname,
+  '../../../apps/examples/public/Cairo-Regular.ttf',
+);
 
 const engines = {
   bidi,
@@ -31,11 +35,13 @@ const engines = {
 let font: Font;
 let bengaliFont: Font;
 let thaiFont: Font;
+let cairoFont: Font;
 
 beforeAll(async () => {
   font = (await fontkit.open(LATIN_FONT_PATH)) as unknown as Font;
   bengaliFont = (await fontkit.open(BENGALI_FONT_PATH)) as unknown as Font;
   thaiFont = (await fontkit.open(THAI_FONT_PATH)) as unknown as Font;
+  cairoFont = (await fontkit.open(CAIRO_FONT_PATH)) as unknown as Font;
 });
 
 const layout = (
@@ -183,6 +189,35 @@ describe('layoutEngine', () => {
     expect(codePoints).toHaveLength(1);
     expect(codePoints).toEqual([[102, 102, 105]]);
   });
+});
+
+test.each(['الصافي', 'قَلْب', 'مَ', 'لا'])(
+  'should preserve RTL cursive advances and mark offsets for %s',
+  (string) => {
+    const expected = cairoFont.layout(string, [], undefined, undefined, 'rtl');
+    const fontSize = 36;
+    const scale = fontSize / cairoFont.unitsPerEm;
+    const result = layout(string, { font: cairoFont, fontSize });
+
+    expect(getGlyphIds(result)).toEqual(expected.glyphs.map((g) => g.id));
+    expect(getPositions(result)).toMatchObject(
+      expected.positions.map(({ xAdvance, xOffset, yOffset }) => ({
+        xAdvance: xAdvance * scale,
+        xOffset: xOffset * scale,
+        yOffset: yOffset * scale,
+      })),
+    );
+  },
+);
+
+test('should wrap RTL words in logical order before reordering each line', () => {
+  const [lines] = layout('الصافي قَلْب', {
+    font: cairoFont,
+    fontSize: 36,
+    width: 130,
+  });
+
+  expect(lines.map((line) => line.string.trim())).toEqual(['يفاصلا', 'بْلَق']);
 });
 
 test('should produce glyphs for Bengali text', () => {

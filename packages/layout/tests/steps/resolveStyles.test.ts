@@ -324,4 +324,133 @@ describe('layout resolveStyles', () => {
 
     expect(result).toMatchSnapshot();
   });
+
+  describe('inherited font size', () => {
+    const resolvePage = (page, document = {}) =>
+      resolveStyles({
+        type: 'DOCUMENT',
+        props: {},
+        ...document,
+        children: [{ type: 'PAGE', props: {}, ...page }],
+      } as any).children[0] as any;
+
+    const text = (style = {}, children = []) => ({
+      type: 'TEXT',
+      props: {},
+      style,
+      children,
+    });
+
+    test('Should resolve line height with the page font size', () => {
+      const page = resolvePage({
+        style: { fontSize: 10 },
+        children: [text({ lineHeight: 1.5 })],
+      });
+
+      expect(page.children[0].style.lineHeight).toBe(15);
+    });
+
+    test('Should resolve percentage letter spacing with the page font size', () => {
+      const page = resolvePage({
+        style: { fontSize: 10 },
+        children: [text({ letterSpacing: '10%' })],
+      });
+
+      expect(page.children[0].style.letterSpacing).toBe(1);
+    });
+
+    test('Should use the closest ancestor font size', () => {
+      const page = resolvePage({
+        style: { fontSize: 10 },
+        children: [
+          {
+            type: 'VIEW',
+            props: {},
+            style: { fontSize: 20 },
+            children: [
+              {
+                type: 'VIEW',
+                props: {},
+                style: {},
+                children: [text({ lineHeight: 1.5 })],
+              },
+            ],
+          },
+          text({ lineHeight: 1.5 }),
+        ],
+      });
+
+      expect(page.children[0].children[0].children[0].style.lineHeight).toBe(
+        30,
+      );
+      expect(page.children[1].style.lineHeight).toBe(15);
+    });
+
+    test('Should resolve units of the inherited font size', () => {
+      const page = resolvePage({
+        style: { fontSize: '1in' },
+        children: [text({ lineHeight: 2 })],
+      });
+
+      expect(page.children[0].style.lineHeight).toBe(144);
+    });
+
+    test('Should use the document font size', () => {
+      const page = resolvePage(
+        { style: {}, children: [text({ lineHeight: 1.5 })] },
+        { style: { fontSize: 10 } },
+      );
+
+      expect(page.children[0].style.lineHeight).toBe(15);
+    });
+
+    test('Should not add the inherited font size to the node style', () => {
+      const page = resolvePage({
+        style: { fontSize: 10 },
+        children: [text({ lineHeight: 1.5 })],
+      });
+
+      expect(page.children[0].style).not.toHaveProperty('fontSize');
+    });
+
+    test('Should not use the page font size inside svg', () => {
+      const page = resolvePage({
+        style: { fontSize: 10 },
+        children: [
+          {
+            type: 'SVG',
+            props: {},
+            style: {},
+            children: [text({ letterSpacing: '10%' })],
+          },
+        ],
+      });
+
+      expect(page.children[0].children[0].style.letterSpacing).toBeCloseTo(1.8);
+    });
+
+    test('Should use the font size set inside svg', () => {
+      const page = resolvePage({
+        style: { fontSize: 30 },
+        children: [
+          {
+            type: 'SVG',
+            props: {},
+            style: {},
+            children: [
+              {
+                type: 'G',
+                props: {},
+                style: { fontSize: 10 },
+                children: [text({ letterSpacing: '10%' })],
+              },
+            ],
+          },
+        ],
+      });
+      const [group] = page.children[0].children;
+
+      expect(group.children[0].style.letterSpacing).toBe(1);
+    });
+  });
 });

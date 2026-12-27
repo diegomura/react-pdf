@@ -163,6 +163,23 @@ describe('resolve stylesheet text', () => {
     expect(styles.lineHeight).toBe(10 * 2);
   });
 
+  test('should resolve line height with inherited font size', () => {
+    const resolveInherited = resolve({ ...container, fontSize: 10 });
+
+    expect(resolveInherited({ lineHeight: 2 }).lineHeight).toBe(10 * 2);
+    expect(resolveInherited({ lineHeight: '2' }).lineHeight).toBe(10 * 2);
+    expect(resolveInherited({ lineHeight: '200%' }).lineHeight).toBe(10 * 2);
+  });
+
+  test('should prefer own font size over the inherited one for line height', () => {
+    const styles = resolve({ ...container, fontSize: 10 })({
+      lineHeight: 2,
+      fontSize: 30,
+    });
+
+    expect(styles.lineHeight).toBe(30 * 2);
+  });
+
   test('should resolve px line height', () => {
     const styles = resolveStyle({ lineHeight: '20px' });
 
@@ -197,6 +214,14 @@ describe('resolve stylesheet text', () => {
     const styles = resolveStyle({ letterSpacing: '-1.1%', fontSize: 20 });
 
     expect(styles.letterSpacing).toBeCloseTo(20 * -0.011);
+  });
+
+  test('should resolve percentage letter spacing with inherited font size', () => {
+    const styles = resolve({ ...container, fontSize: 20 })({
+      letterSpacing: '10%',
+    });
+
+    expect(styles.letterSpacing).toBeCloseTo(20 * 0.1);
   });
 
   test('should resolve font family', () => {

@@ -75,6 +75,12 @@ const processFontFeatureSettings = <K extends StyleKey>(
   };
 };
 
+const getFontSize = (styles: Style, container: Container) =>
+  transformUnit(
+    container,
+    styles.fontSize || container.fontSize || DEFAULT_FONT_SIZE,
+  ) as number;
+
 const transformLineHeight = (
   value: Style['lineHeight'],
   styles: Style,
@@ -82,10 +88,7 @@ const transformLineHeight = (
 ): string | number => {
   if (value === '') return value;
 
-  const fontSize = transformUnit(
-    container,
-    styles.fontSize || DEFAULT_FONT_SIZE,
-  ) as number;
+  const fontSize = getFontSize(styles, container);
   const lineHeight = transformUnit(container, value) as number;
 
   // Percent values: use this number multiplied by the element's font size
@@ -118,10 +121,7 @@ const transformLetterSpacing = (
   const { percent } = matchPercent(letterSpacing) || {};
   if (percent === undefined) return letterSpacing;
 
-  const fontSize = transformUnit(
-    container,
-    styles.fontSize || DEFAULT_FONT_SIZE,
-  ) as number;
+  const fontSize = getFontSize(styles, container);
 
   return percent * fontSize;
 };

@@ -98,7 +98,7 @@ const transformLineHeight = (
 
 const processLineHeight = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: Style['lineHeight'],
   container: Container,
   styles: Style,
 ) => {
@@ -128,7 +128,7 @@ const transformLetterSpacing = (
 
 const processLetterSpacing = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: Style['letterSpacing'],
   container: Container,
   styles: Style,
 ) => {

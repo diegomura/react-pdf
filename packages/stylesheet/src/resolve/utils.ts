@@ -6,7 +6,7 @@ import { Container, Style, StyleKey } from '../types';
 
 export const processNumberValue = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: number | string,
 ) =>
   ({
     [key]: parseFloat(value),
@@ -14,7 +14,7 @@ export const processNumberValue = <K extends StyleKey>(
 
 export const processUnitValue = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: number | string,
   container: Container,
 ) => ({
   [key]: transformUnit(container, value),
@@ -22,7 +22,7 @@ export const processUnitValue = <K extends StyleKey>(
 
 export const processColorValue = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: string,
 ) => {
   const result = { [key]: transformColor(value) };
   return result as { [P in K]: string };

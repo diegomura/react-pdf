@@ -39,7 +39,7 @@ const processObjectPosition = <K extends StyleKey>(
 
 const processObjectPositionValue = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: number | string,
   container: Container,
 ) => ({
   [key]: offsetKeyword(transformUnit(container, value)),

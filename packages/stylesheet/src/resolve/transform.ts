@@ -163,7 +163,7 @@ const processTransformOriginShorthand = <K extends StyleKey>(
 
 const processTransformOriginValue = <K extends StyleKey>(
   key: K,
-  value: Style[K],
+  value: number | string,
   container: Container,
 ) => {
   const v = transformUnit(container, value);

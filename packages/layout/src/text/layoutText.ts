@@ -38,7 +38,10 @@ const getExclusions = (node: SafeTextNode): ExclusionShape[] | undefined => {
 
   if (!exclusions || exclusions.length === 0) return undefined;
 
-  const offsetY = (node.box?.top ?? 0) + (node.box?.paddingTop ?? 0);
+  const offsetY =
+    (node.box?.top ?? 0) +
+    (node.box?.borderTopWidth ?? 0) +
+    (node.box?.paddingTop ?? 0);
 
   return exclusions.map((exclusion) => {
     if (exclusion.type === 'ellipse') {

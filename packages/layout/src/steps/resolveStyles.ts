@@ -56,7 +56,9 @@ const resolveNodeStyles =
       return Object.assign({}, node, { style, wasSplit }) as SafeNode;
     }
 
-    const children = node.children.map(resolveNodeStyles(container));
+    const children = node.children
+      .map(resolveNodeStyles(container))
+      .filter((child) => child.style?.display !== 'none');
 
     return Object.assign({}, node, { style, wasSplit, children }) as SafeNode;
   };

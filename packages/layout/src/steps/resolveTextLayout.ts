@@ -27,11 +27,20 @@ const shouldLayoutText = (node: SafeNode): node is SafeTextNode =>
  */
 const resolveTextLayout = (node: SafeNode, fontStore: FontStore): SafeNode => {
   if (shouldLayoutText(node)) {
-    const width = node.box.width - node.box.paddingRight - node.box.paddingLeft;
+    const width =
+      node.box.width -
+      node.box.paddingRight -
+      node.box.paddingLeft -
+      node.box.borderRightWidth -
+      node.box.borderLeftWidth;
     // Text expands vertically when flowing around exclusions
     const height = node.exclusions?.length
       ? Infinity
-      : node.box.height - node.box.paddingTop - node.box.paddingBottom;
+      : node.box.height -
+        node.box.paddingTop -
+        node.box.paddingBottom -
+        node.box.borderTopWidth -
+        node.box.borderBottomWidth;
 
     node.lines = layoutText(node, width, height, fontStore);
   }

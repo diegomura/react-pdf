@@ -239,11 +239,16 @@ const renderText = (ctx: Context, node: SafeTextNode) => {
   const blocks = [node.lines];
   const paddingTop = node.box?.paddingTop || 0;
   const paddingLeft = node.box?.paddingLeft || 0;
+  const borderTopWidth = node.box?.borderTopWidth || 0;
+  const borderLeftWidth = node.box?.borderLeftWidth || 0;
   const initialY = node.lines[0] ? node.lines[0].box!.y : 0;
   const offsetX = node.alignOffset || 0;
 
   ctx.save();
-  ctx.translate(left + paddingLeft - offsetX, top + paddingTop - initialY);
+  ctx.translate(
+    left + borderLeftWidth + paddingLeft - offsetX,
+    top + borderTopWidth + paddingTop - initialY,
+  );
 
   blocks.forEach((block) => {
     renderBlock(ctx, block);

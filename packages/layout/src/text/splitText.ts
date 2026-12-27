@@ -3,7 +3,10 @@ import heightAtLineIndex from './heightAtLineIndex';
 import { SafeTextNode } from '../types';
 
 const getLineBreak = (node: SafeTextNode, height: number) => {
-  const top = node.box?.top || 0;
+  const top =
+    (node.box?.top || 0) +
+    (node.box?.borderTopWidth || 0) +
+    (node.box?.paddingTop || 0);
   const widows = node.props.widows || 2;
   const orphans = node.props.orphans || 2;
   const linesQuantity = node.lines.length;

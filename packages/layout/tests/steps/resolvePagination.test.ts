@@ -594,4 +594,41 @@ describe('pagination step', () => {
     expect(content).toBe('before NESTED');
     expect(text.box.height).toBeGreaterThan(0);
   });
+
+  test('Should resolve line height of rendered text with the inherited font size', async () => {
+    const yoga = await loadYoga();
+
+    const layout = calcLayout({
+      type: 'DOCUMENT',
+      yoga,
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: { width: 300, height: 300, fontSize: 10 },
+          children: [
+            {
+              type: 'VIEW',
+              style: {},
+              props: {
+                render: () => ({
+                  type: 'TEXT',
+                  style: { lineHeight: 1.5 },
+                  props: {},
+                  children: [{ type: 'TEXT_INSTANCE', value: 'rendered' }],
+                }),
+              },
+              children: [],
+            },
+          ],
+        },
+      ],
+    });
+
+    const view = layout.children[0].children![0];
+    const text = view.children![0] as any;
+
+    expect(text.box.height).toBe(15);
+  });
 });

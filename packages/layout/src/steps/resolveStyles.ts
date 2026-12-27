@@ -11,6 +11,8 @@ import {
 
 const isLink = (node: Node) => node.type === P.Link;
 
+const isSvg = (node: Node) => node.type === P.Svg;
+
 const DEFAULT_LINK_STYLES: Style = {
   color: 'blue',
   textDecoration: 'underline',
@@ -56,10 +58,36 @@ const resolveNodeStyles =
       return Object.assign({}, node, { style, wasSplit }) as SafeNode;
     }
 
-    const children = node.children.map(resolveNodeStyles(container));
+    // Svg children don't inherit from outside the svg, see resolveInheritance
+    const fontSize = isSvg(node)
+      ? undefined
+      : style.fontSize || container.fontSize;
+
+    const children = node.children.map(
+      resolveNodeStyles({ ...container, fontSize }),
+    );
 
     return Object.assign({}, node, { style, wasSplit, children }) as SafeNode;
   };
+
+const computePageStyles = (page: PageNode, fontSize?: Style['fontSize']) => {
+  const dpi = page.props?.dpi || 72;
+  const style = page.style as Style;
+  const width = page.box?.width || style.width;
+  const height = page.box?.height || style.height;
+  const orientation = page.props?.orientation || 'portrait';
+  const remBase = style?.fontSize || 18;
+  const container = {
+    width,
+    height,
+    orientation,
+    dpi,
+    remBase,
+    fontSize,
+  } as Container;
+
+  return resolveNodeStyles(container)(page);
+};
 
 /**
  * Resolves page styles
@@ -67,17 +95,7 @@ const resolveNodeStyles =
  * @param page Document page
  * @returns Document page with resolved styles
  */
-export const resolvePageStyles = (page: PageNode) => {
-  const dpi = page.props?.dpi || 72;
-  const style = page.style as Style;
-  const width = page.box?.width || style.width;
-  const height = page.box?.height || style.height;
-  const orientation = page.props?.orientation || 'portrait';
-  const remBase = style?.fontSize || 18;
-  const container = { width, height, orientation, dpi, remBase } as Container;
-
-  return resolveNodeStyles(container)(page);
-};
+export const resolvePageStyles = (page: PageNode) => computePageStyles(page);
 
 /**
  * Resolves document styles
@@ -92,7 +110,11 @@ const resolveStyles = (root: DocumentNode): SafeDocumentNode => {
     }) as unknown as SafeDocumentNode;
   }
 
-  const children = root.children.map(resolvePageStyles);
+  const { fontSize } = (root.style || {}) as Style;
+
+  const children = root.children.map((page) =>
+    computePageStyles(page, fontSize),
+  );
 
   return Object.assign({}, root, {
     wasSplit: false,

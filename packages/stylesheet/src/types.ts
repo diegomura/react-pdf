@@ -3,6 +3,8 @@ export type Container = {
   height: number;
   dpi?: number;
   remBase?: number;
+  /** Inherited font size, for styles that don't set their own */
+  fontSize?: number | string;
   orientation?: 'landscape' | 'portrait';
 };
 

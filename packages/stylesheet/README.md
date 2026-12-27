@@ -351,6 +351,7 @@ type Container = {
   height: number; // Container height in points
   dpi?: number; // DPI for px unit conversion (default: 72)
   remBase?: number; // Base size for rem units (default: 18)
+  fontSize?: number | string; // Inherited font size, for styles that don't set their own (default: 18)
   orientation?: 'landscape' | 'portrait';
 };
 ```

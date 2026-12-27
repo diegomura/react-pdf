@@ -403,7 +403,7 @@ export type TextStyle = {
   textDecoration?: TextDecoration;
   textDecorationColor?: string;
   textDecorationStyle?: TextDecorationStyle;
-  textIndent?: any; // ?
+  textIndent?: number | string;
   textOverflow?: 'ellipsis';
   textTransform?: TextTransform;
   verticalAlign?: VerticalAlign;
@@ -417,6 +417,7 @@ export type TextSafeStyle = TextExpandedStyle & {
   fontFeatureSettings?: SafeFontFeatureSettings;
   letterSpacing?: number;
   lineHeight?: number;
+  textIndent?: number;
 };
 
 // Margins

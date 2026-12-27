@@ -151,7 +151,7 @@ const handlers = {
   textDecoration: processNoopValue<'textDecoration'>,
   textDecorationColor: processColorValue<'textDecorationColor'>,
   textDecorationStyle: processNoopValue<'textDecorationStyle'>,
-  textIndent: processNoopValue<'textIndent'>,
+  textIndent: processUnitValue<'textIndent'>,
   textOverflow: processNoopValue<'textOverflow'>,
   textTransform: processNoopValue<'textTransform'>,
   verticalAlign: processNoopValue<'verticalAlign'>,

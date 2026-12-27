@@ -307,6 +307,24 @@ describe('resolve stylesheet text', () => {
     expect(styles).toEqual({ textIndent: 20 });
   });
 
+  test('should resolve text indent cm units', () => {
+    const styles = resolveStyle({ textIndent: '1cm' });
+
+    expect(styles.textIndent).toBeCloseTo(28.35, 2);
+  });
+
+  test('should resolve text indent rem units', () => {
+    const styles = resolveStyle({ textIndent: '2rem' });
+
+    expect(styles).toEqual({ textIndent: 20 });
+  });
+
+  test('should resolve text indent vw units', () => {
+    const styles = resolveStyle({ textIndent: '10vw' });
+
+    expect(styles).toEqual({ textIndent: 20 });
+  });
+
   test('should resolve font size vw units', () => {
     const styles = resolveStyle({ fontSize: '10vw' });
 

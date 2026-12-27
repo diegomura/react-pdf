@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { tagContent } from '../../src/page/template';
 import resolveBookmarks from '../../src/steps/resolveBookmarks';
 import { DocumentNode, ViewNode } from '../../src/types';
 
@@ -249,5 +250,62 @@ describe('layout resolveBookmarks', () => {
       ref: 199,
       parent: 99,
     });
+  });
+
+  test('should resolve bookmarks in render output', () => {
+    const inner = { type: 'VIEW', props: { bookmark: 'inner' } };
+    const render = () => ({ type: 'VIEW', props: { render: () => inner } });
+
+    const result = resolveBookmarks({
+      type: 'DOCUMENT',
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: { bookmark: 'page' },
+          children: [{ type: 'VIEW', props: { render } }],
+        },
+      ],
+    } as any);
+
+    const view = result.children[0].children![0] as any;
+    const renderInner = () => view.props.render()[0].props.render()[0];
+
+    expect(renderInner().props.bookmark).toEqual({
+      ref: 1,
+      parent: 0,
+      title: 'inner',
+      fit: false,
+      expanded: false,
+    });
+    expect(renderInner().props.bookmark.ref).toBe(2);
+    expect(inner.props.bookmark).toBe('inner');
+  });
+
+  test('should resolve bookmarks in page layout output, but not in its content', () => {
+    const layout = (_: any, content: any[]) => [
+      { type: 'VIEW', props: { bookmark: 'header' } },
+      ...content,
+    ];
+
+    const result = resolveBookmarks({
+      type: 'DOCUMENT',
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: { layout },
+          children: [
+            tagContent({ type: 'VIEW', props: { bookmark: 'content' } } as any),
+          ],
+        },
+      ],
+    } as any);
+
+    const page = result.children[0] as any;
+    const [header, content] = page.props.layout({}, page.children);
+
+    expect(header.props.bookmark).toMatchObject({ ref: 1, title: 'header' });
+    expect(content.props.bookmark).toMatchObject({ ref: 0, title: 'content' });
   });
 });

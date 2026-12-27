@@ -324,4 +324,25 @@ describe('layout resolveStyles', () => {
 
     expect(result).toMatchSnapshot();
   });
+
+  test('Should remove elements with display none', () => {
+    const result = resolveStyles({
+      type: 'DOCUMENT',
+      props: {},
+      children: [
+        {
+          type: 'PAGE',
+          props: {},
+          style: {},
+          children: [
+            { type: 'VIEW', props: {}, style: [{ display: 'none' }] },
+            { type: 'VIEW', props: {}, style: { display: 'flex' } },
+          ],
+        },
+      ],
+    });
+
+    expect(result.children[0].children).toHaveLength(1);
+    expect(result.children[0].children![0].style.display).toBe('flex');
+  });
 });

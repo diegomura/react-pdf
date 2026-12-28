@@ -63,11 +63,9 @@ const drawImage = (ctx: Context, options: DrawImageOptions) => {
 
   if (cacheKey) imageCache.set(cacheKey, embeddedImage);
 
-  const imageOpacity = isNil(opacity) ? 1 : opacity;
+  if (!isNil(opacity) && opacity !== 1) ctx.fillOpacity(opacity);
 
-  ctx
-    .fillOpacity(imageOpacity)
-    .image(embeddedImage, x + xOffset, y + yOffset, { width, height });
+  ctx.image(embeddedImage, x + xOffset, y + yOffset, { width, height });
 };
 
 export default drawImage;

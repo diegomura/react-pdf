@@ -13,11 +13,9 @@ const drawBackground = (ctx: Context, node: SafeNode) => {
   const nodeOpacity = isNil(node.style?.opacity) ? 1 : node.style.opacity;
   const opacity = Math.min(color.opacity, nodeOpacity);
 
-  ctx
-    .fillOpacity(opacity)
-    .fillColor(color.value)
-    .rect(left, top, width, height)
-    .fill();
+  if (opacity !== 1) ctx.fillOpacity(opacity);
+
+  ctx.fillColor(color.value).rect(left, top, width, height).fill();
 };
 
 const renderBackground = (ctx: Context, node: SafeNode) => {

@@ -37,6 +37,7 @@ describe('primitive renderBackground', () => {
 
     renderBackground(ctx, node);
 
+    expect(ctx.fillOpacity.mock.calls).toHaveLength(0);
     expect(ctx.fillColor.mock.calls).toEqual([['#FF0000']]);
     expect(ctx.rect.mock.calls).toEqual([[40, 20, 140, 200]]);
     expect(ctx.fill.mock.calls).toEqual([[]]);
@@ -54,15 +55,16 @@ describe('primitive renderBackground', () => {
     expect(ctx.restore.mock.calls).toHaveLength(1);
   });
 
-  test('should render with opacity 1 by default', () => {
+  test('should skip setting an explicit opacity of 1', () => {
     const ctx = createCTX();
     const box = { top: 20, left: 40, width: 140, height: 200 } as Box;
-    const style = { backgroundColor: 'red' };
+    const style = { backgroundColor: 'red', opacity: 1 };
     const node: SafeNode = { type: P.View, style, box, props: {} };
 
     renderBackground(ctx, node);
 
-    expect(ctx.fillOpacity.mock.calls).toEqual([[1]]);
+    expect(ctx.fillOpacity.mock.calls).toHaveLength(0);
+    expect(ctx.fill.mock.calls).toHaveLength(1);
   });
 
   test('should render background opacity', () => {

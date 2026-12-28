@@ -82,7 +82,7 @@ describe('primitive renderImageBackground', () => {
 
     renderImageBackground(ctx, node, {});
 
-    expect(ctx.fillOpacity.mock.calls).toHaveLength(1);
+    expect(ctx.fillOpacity.mock.calls).toHaveLength(0);
     expect(ctx.image.mock.calls).toHaveLength(1);
   });
 
@@ -100,7 +100,11 @@ describe('primitive renderImageBackground', () => {
     expect(ctx.image.mock.calls).toHaveLength(0);
   });
 
-  test('should apply opacity from style', () => {
+  test.each([
+    { opacity: 0, calls: [[0]] },
+    { opacity: 0.5, calls: [[0.5]] },
+    { opacity: 1, calls: [] },
+  ])('should render with opacity $opacity', ({ opacity, calls }) => {
     const ctx = createCTX();
     ctx.openImage = vi.fn().mockReturnValue({
       embed: vi.fn(),
@@ -119,13 +123,14 @@ describe('primitive renderImageBackground', () => {
       type: P.ImageBackground,
       box,
       props: { src: 'http://example.com/image.png' },
-      style: { opacity: 0.5 },
+      style: { opacity },
       image: { data: imageData, width: 100, height: 100 },
     } as unknown as SafeImageBackgroundNode;
 
     renderImageBackground(ctx, node, {});
 
-    expect(ctx.fillOpacity).toHaveBeenCalledWith(0.5);
+    expect(ctx.fillOpacity.mock.calls).toEqual(calls);
+    expect(ctx.image.mock.calls).toHaveLength(1);
   });
 
   test('should use image cache', () => {

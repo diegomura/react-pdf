@@ -1,6 +1,6 @@
 /* eslint-disable no-return-assign */
 
-import { Glyph, Position } from '@react-pdf/textkit';
+import { Attributes, Glyph, Position } from '@react-pdf/textkit';
 import { Context } from '../types';
 import encodeGlyphs from '../operations/encodeGlyphs';
 
@@ -18,6 +18,7 @@ const _renderGlyphs = (
   positions: Position[],
   x: number,
   y: number,
+  mode: number,
 ) => {
   const commands: string[] = [];
   const scale = ctx._fontSize / 1000;
@@ -39,6 +40,7 @@ const _renderGlyphs = (
 
   // begin the text object
   ctx.addContent('BT');
+  if (mode) ctx.addContent(`${mode} Tr`);
 
   // text position
   ctx.addContent(`1 0 0 1 ${number(x)} ${number(y)} Tm`);
@@ -111,12 +113,19 @@ const _renderGlyphs = (
   return ctx.restore();
 };
 
+// PDF text rendering modes: fill, stroke, fill and stroke, or invisible.
+const getTextRenderingMode = ({ fill, stroke }: Attributes) => {
+  if (fill === false) return stroke ? 1 : 3;
+  return stroke ? 2 : 0;
+};
+
 const renderGlyphs = (
   ctx: Context,
   glyphs: Glyph[],
   positions: Position[],
   x: number,
   y: number,
+  attributes?: Attributes,
 ) => {
   if (ctx.glyphs) return ctx.glyphs(glyphs, positions, x, y);
 
@@ -134,7 +143,8 @@ const renderGlyphs = (
     advanceWidth: glyphs[i].advanceWidth * advanceWidthScale,
   }));
 
-  return _renderGlyphs(ctx, encodedGlyphs, encodedPositions, x, y);
+  const mode = attributes ? getTextRenderingMode(attributes) : 0;
+  return _renderGlyphs(ctx, encodedGlyphs, encodedPositions, x, y, mode);
 };
 
 export default renderGlyphs;

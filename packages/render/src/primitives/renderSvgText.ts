@@ -1,10 +1,5 @@
-import {
-  DominantBaseline,
-  SafeTextNode,
-  SafeTspanNode,
-  TextAnchor,
-} from '@react-pdf/layout';
-import { AttributedString, Run } from '@react-pdf/textkit';
+import { SafeTextNode, SafeTspanNode } from '@react-pdf/layout';
+import { Run } from '@react-pdf/textkit';
 
 import { Context } from '../types';
 import renderGlyphs from './renderGlyphs';
@@ -15,17 +10,16 @@ const renderRun = (ctx: Context, run: Run) => {
 
   const runAdvanceWidth = run.xAdvance;
   const font = run.attributes.font?.[0];
-  const { fontSize, color, opacity } = run.attributes;
+  const { fontSize, color } = run.attributes;
 
   if (color) ctx.fillColor(color);
-  ctx.fillOpacity(opacity!);
 
   if (font) {
     ctx.font(font.type === 'STANDARD' ? font.fullName : font, fontSize);
   }
 
   try {
-    renderGlyphs(ctx, run.glyphs!, run.positions!, 0, 0);
+    renderGlyphs(ctx, run.glyphs, run.positions, 0, 0, run.attributes);
   } catch (error) {
     console.log(error);
   }
@@ -33,14 +27,10 @@ const renderRun = (ctx: Context, run: Run) => {
   ctx.translate(runAdvanceWidth!, 0);
 };
 
-const renderSpan = (
-  ctx: Context,
-  line: AttributedString,
-  textAnchor?: TextAnchor,
-  dominantBaseline?: DominantBaseline,
-) => {
-  ctx.save();
-
+const renderSpan = (ctx: Context, span: SafeTspanNode) => {
+  const line = span.lines![0];
+  const { textAnchor, dominantBaseline, stroke, strokeWidth } = span.props;
+  const { opacity, fillOpacity, strokeOpacity } = span.props;
   const x = line.box?.x || 0;
   const y = line.box?.y || 0;
   const font = line.runs[0]?.attributes.font?.[0];
@@ -48,6 +38,20 @@ const renderSpan = (
   const width = line.xAdvance!;
 
   if (!font) return;
+
+  ctx.save();
+
+  if (opacity != null || fillOpacity != null) {
+    ctx.fillOpacity((opacity ?? 1) * (fillOpacity ?? 1));
+  }
+
+  if (stroke) {
+    if (typeof stroke === 'string') ctx.strokeColor(stroke);
+    if (strokeWidth) ctx.lineWidth(strokeWidth);
+    if (opacity != null || strokeOpacity != null) {
+      ctx.strokeOpacity((opacity ?? 1) * (strokeOpacity ?? 1));
+    }
+  }
 
   const ascent = font.ascent * scale;
   const xHeight = font.xHeight * scale;
@@ -101,14 +105,7 @@ const renderSpan = (
 const renderSvgText = (ctx: Context, node: SafeTextNode) => {
   const children = node.children as SafeTspanNode[];
 
-  children.forEach((span) =>
-    renderSpan(
-      ctx,
-      span.lines![0],
-      span.props.textAnchor,
-      span.props.dominantBaseline,
-    ),
-  );
+  children.forEach((span) => renderSpan(ctx, span));
 };
 
 export default renderSvgText;

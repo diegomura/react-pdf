@@ -90,6 +90,9 @@ const parseTransform = (container: Container) => (value) => {
 // Skip transformColor for url() references (gradients, patterns)
 const URL_REGEX = /^url\(/;
 const transformColorSafe = (value) => {
+  // Keep explicit "none" distinct from an omitted fill (black for SVG text).
+  if (value === null) return null;
+
   if (typeof value === 'string' && URL_REGEX.test(value)) {
     return value;
   }

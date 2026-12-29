@@ -28,6 +28,18 @@ const layoutSvgText = (textProps: Record<string, unknown>, value: string) => {
 };
 
 describe('svg layoutText', () => {
+  test.each([
+    [{}, true, false],
+    [{ stroke: 'red' }, true, true],
+    [{ stroke: 'red', fill: 'none' }, false, true],
+    [{ stroke: 'none', fill: 'none' }, false, false],
+    [{ stroke: 'red', strokeWidth: 0 }, true, false],
+  ])('should resolve text paint for %j', (props, fill, stroke) => {
+    const line = layoutSvgText(props, 'hello');
+
+    expect(line.runs[0].attributes).toMatchObject({ fill, stroke });
+  });
+
   test('should apply textTransform', () => {
     const line = layoutSvgText({ textTransform: 'uppercase' }, 'hello');
 

@@ -45,6 +45,8 @@ const getFragments = (fontStore: FontStore, instance) => {
 
   const {
     fill = 'black',
+    stroke,
+    strokeWidth,
     fontFamily = 'Helvetica',
     fontWeight,
     fontStyle,
@@ -75,6 +77,8 @@ const getFragments = (fontStore: FontStore, instance) => {
     opacity,
     fontSize,
     color: fill,
+    fill: fill !== null,
+    stroke: !!stroke && strokeWidth !== 0,
     characterSpacing: letterSpacing,
     underlineStyle: textDecorationStyle,
     underline:

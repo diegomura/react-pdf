@@ -262,6 +262,29 @@ describe('borders', () => {
     expect(image).toMatchImageSnapshot();
   });
 
+  test('should fill the joins when a border is wider than the corner radius', async () => {
+    const image = await mount(
+      <View
+        style={{
+          width: 40,
+          height: 48,
+          borderTopWidth: 20,
+          borderRightWidth: 4,
+          borderBottomWidth: 20,
+          borderLeftWidth: 4,
+          borderTopColor: 'red',
+          borderRightColor: 'green',
+          borderBottomColor: 'blue',
+          borderLeftColor: 'orange',
+          borderRadius: 8,
+        }}
+      />,
+      [40, 48],
+    );
+
+    expect(image).toMatchImageSnapshot();
+  });
+
   // Edge case: only some sides have borders
   test('should render only top and bottom borders', async () => {
     const image = await mount(

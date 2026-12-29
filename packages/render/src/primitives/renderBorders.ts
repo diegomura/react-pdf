@@ -32,6 +32,29 @@ type SafeBorderStyle = {
 // This constant is used to approximate a symmetrical arc using a cubic Bezier curve.
 const KAPPA = 4.0 * ((Math.sqrt(2) - 1.0) / 3.0);
 
+const strokeBorder = (
+  ctx: Context,
+  style: string,
+  width: number,
+  startRadius: number,
+  endRadius: number,
+) => {
+  if (style === 'dashed') {
+    ctx.dash(width * 2, { space: width * 1.2 });
+  } else if (style === 'dotted') {
+    ctx.dash(width, { space: width * 1.2 });
+  } else if (
+    (startRadius > 0 && startRadius < width) ||
+    (endRadius > 0 && endRadius < width)
+  ) {
+    // A butt cap stops at the end of the arc, short of the clipped join.
+    ctx.lineCap('square');
+  }
+
+  ctx.stroke();
+  ctx.undash();
+};
+
 const clipBorderTop = (
   ctx: Context,
   layout: Box,
@@ -174,14 +197,7 @@ const fillBorderTop = (
     Math.max(borderRightWidth, borderTopWidth, borderLeftWidth) * 2,
   );
 
-  if (borderTopStyle === 'dashed') {
-    ctx.dash(borderTopWidth * 2, { space: borderTopWidth * 1.2 });
-  } else if (borderTopStyle === 'dotted') {
-    ctx.dash(borderTopWidth, { space: borderTopWidth * 1.2 });
-  }
-
-  ctx.stroke();
-  ctx.undash();
+  strokeBorder(ctx, borderTopStyle, borderTopWidth, rtl, rtr);
 };
 
 const clipBorderRight = (
@@ -344,14 +360,7 @@ const fillBorderRight = (
     Math.max(borderRightWidth, borderTopWidth, borderBottomWidth) * 2,
   );
 
-  if (borderRightStyle === 'dashed') {
-    ctx.dash(borderRightWidth * 2, { space: borderRightWidth * 1.2 });
-  } else if (borderRightStyle === 'dotted') {
-    ctx.dash(borderRightWidth, { space: borderRightWidth * 1.2 });
-  }
-
-  ctx.stroke();
-  ctx.undash();
+  strokeBorder(ctx, borderRightStyle, borderRightWidth, rtr, rbr);
 };
 
 const clipBorderBottom = (
@@ -513,14 +522,7 @@ const fillBorderBottom = (
     Math.max(borderBottomWidth, borderRightWidth, borderLeftWidth) * 2,
   );
 
-  if (borderBottomStyle === 'dashed') {
-    ctx.dash(borderBottomWidth * 2, { space: borderBottomWidth * 1.2 });
-  } else if (borderBottomStyle === 'dotted') {
-    ctx.dash(borderBottomWidth, { space: borderBottomWidth * 1.2 });
-  }
-
-  ctx.stroke();
-  ctx.undash();
+  strokeBorder(ctx, borderBottomStyle, borderBottomWidth, rbr, rbl);
 };
 
 const clipBorderLeft = (
@@ -669,14 +671,7 @@ const fillBorderLeft = (
     Math.max(borderLeftWidth, borderTopWidth, borderBottomWidth) * 2,
   );
 
-  if (borderLeftStyle === 'dashed') {
-    ctx.dash(borderLeftWidth * 2, { space: borderLeftWidth * 1.2 });
-  } else if (borderLeftStyle === 'dotted') {
-    ctx.dash(borderLeftWidth, { space: borderLeftWidth * 1.2 });
-  }
-
-  ctx.stroke();
-  ctx.undash();
+  strokeBorder(ctx, borderLeftStyle, borderLeftWidth, rbl, rtl);
 };
 
 const shouldRenderBorders = (node: SafeNode) =>

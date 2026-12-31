@@ -5,6 +5,7 @@ import { Box, SafeNode } from '@react-pdf/layout';
 
 import parseColor from '../utils/parseColor';
 import { Context } from '../types';
+import { asArtifact } from '../operations/structure';
 
 type SafeBorderStyle = {
   borderTopColor: string;
@@ -689,6 +690,12 @@ const shouldRenderBorders = (node: SafeNode) =>
 const renderBorders = (ctx: Context, node: SafeNode) => {
   if (!node.box) return;
   if (!shouldRenderBorders(node)) return;
+
+  asArtifact(ctx, () => drawBorders(ctx, node));
+};
+
+const drawBorders = (ctx: Context, node: SafeNode) => {
+  if (!node.box) return;
 
   const {
     width,

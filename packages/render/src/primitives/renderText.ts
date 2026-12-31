@@ -4,6 +4,11 @@ import renderGlyphs from './renderGlyphs';
 import parseColor from '../utils/parseColor';
 import encodeUri from '../utils/encodeUri';
 import { Context } from '../types';
+import {
+  asArtifact,
+  asContent,
+  textRunStructure,
+} from '../operations/structure';
 import { SafeTextNode } from '@react-pdf/layout';
 import {
   Attachment,
@@ -60,7 +65,7 @@ const renderAttachments = (ctx: Context, run: Run, glyphs: Run['glyphs']) => {
   ctx.restore();
 };
 
-const renderRun = (ctx: Context, run: Run) => {
+const renderRun = (ctx: Context, run: Run, text: string) => {
   if (!run.glyphs) return;
   if (!run.positions) return;
 
@@ -78,26 +83,32 @@ const renderRun = (ctx: Context, run: Run) => {
   ctx.fillColor(color.value);
   ctx.fillOpacity(opacity);
 
+  const structure = textRunStructure(ctx, link, text);
+
   if (link) {
-    if (isSrcId(link)) {
-      ctx.goTo(0, -height - descent, xAdvance, height, link.slice(1));
-    } else {
-      ctx.link(0, -height - descent, xAdvance, height, encodeUri(link));
-    }
+    const method = isSrcId(link) ? 'goTo' : 'link';
+    const value = isSrcId(link) ? link.slice(1) : encodeUri(link);
+    const args = [0, -height - descent, xAdvance, height, value] as const;
+
+    // In a tagged document, the annotation belongs to the Link element
+    if (structure.annotation) ctx[method](...args, structure.annotation);
+    else ctx[method](...args);
   }
 
   // Copy glyphs to avoid mutating the original array
   const glyphs = [...run.glyphs];
 
-  renderAttachments(ctx, run, glyphs);
+  asContent(ctx, structure.struct, () => {
+    renderAttachments(ctx, run, glyphs);
 
-  ctx.font(font.type === 'STANDARD' ? font.fullName : font, fontSize);
+    ctx.font(font.type === 'STANDARD' ? font.fullName : font, fontSize);
 
-  try {
-    renderGlyphs(ctx, glyphs, run.positions!, 0, 0);
-  } catch (error) {
-    console.log(error);
-  }
+    try {
+      renderGlyphs(ctx, glyphs, run.positions!, 0, 0);
+    } catch (error) {
+      console.log(error);
+    }
+  });
 
   ctx.translate(xAdvance, 0);
 };
@@ -195,7 +206,9 @@ const renderLine = (ctx: Context, line: AttributedString) => {
     const run = line.runs[i];
     const isLastRun = i === line.runs.length - 1;
 
-    if (run.attributes.backgroundColor) {
+    const { backgroundColor } = run.attributes;
+
+    if (backgroundColor) {
       const xAdvance = run.xAdvance ?? 0;
       const overflowRight = isLastRun ? line.overflowRight ?? 0 : 0;
 
@@ -206,9 +219,11 @@ const renderLine = (ctx: Context, line: AttributedString) => {
         width: xAdvance - overflowRight,
       };
 
-      renderBackground(ctx, backgroundRect, run.attributes.backgroundColor);
+      asArtifact(ctx, () =>
+        renderBackground(ctx, backgroundRect, backgroundColor),
+      );
     }
-    renderRun(ctx, run);
+    renderRun(ctx, run, (line.string || '').slice(run.start, run.end));
   }
 
   ctx.restore();
@@ -218,7 +233,7 @@ const renderLine = (ctx: Context, line: AttributedString) => {
   if (line.decorationLines) {
     for (let i = 0; i < line.decorationLines.length; i += 1) {
       const decorationLine = line.decorationLines[i];
-      renderDecorationLine(ctx, decorationLine);
+      asArtifact(ctx, () => renderDecorationLine(ctx, decorationLine));
     }
   }
 

@@ -15,6 +15,12 @@ import setLink from '../operations/setLink';
 import clipNode from '../operations/clipNode';
 import transform from '../operations/transform';
 import setDestination from '../operations/setDestination';
+import {
+  asArtifact,
+  asBackgroundImage,
+  asContent,
+  withStructure,
+} from '../operations/structure';
 import renderTextInput from './renderTextInput';
 import renderSelect from './renderSelect';
 import renderFieldSet, { cleanUpFieldSet } from './renderFieldSet';
@@ -66,7 +72,21 @@ const cleanUpFns: Partial<Record<Primitives, any>> = {
   [P.FieldSet]: cleanUpFieldSet,
 };
 
-const renderNode = (ctx: Context, node: SafeNode, options: RenderOptions) => {
+// Images, SVG and canvas drawings are the content of their Figure element
+const isFigure = (node: SafeNode) =>
+  node.type === P.Image || node.type === P.Svg || node.type === P.Canvas;
+
+const renderNode = (ctx: Context, node: SafeNode, options: RenderOptions) =>
+  withStructure(ctx, node, (struct) =>
+    renderNodeContent(ctx, node, options, struct),
+  );
+
+const renderNodeContent = (
+  ctx: Context,
+  node: SafeNode,
+  options: RenderOptions,
+  struct: any,
+) => {
   const overflowHidden = node.style?.overflow === 'hidden';
   const shouldRenderChildren = isRecursiveNode(node);
 
@@ -82,7 +102,13 @@ const renderNode = (ctx: Context, node: SafeNode, options: RenderOptions) => {
 
   const renderFn = renderFns[node.type];
 
-  if (renderFn) renderFn(ctx, node, options);
+  if (renderFn && isFigure(node)) {
+    asContent(ctx, struct, () => renderFn(ctx, node, options));
+  } else if (renderFn && node.type === P.ImageBackground) {
+    asBackgroundImage(ctx, node, () => renderFn(ctx, node, options));
+  } else if (renderFn) {
+    renderFn(ctx, node, options);
+  }
 
   if (shouldRenderChildren) renderChildren(ctx, node, options);
 
@@ -91,7 +117,9 @@ const renderNode = (ctx: Context, node: SafeNode, options: RenderOptions) => {
   if (cleanUpFn) cleanUpFn(ctx, node, options);
 
   setDestination(ctx, node);
-  renderDebug(ctx, node);
+  if (node.props && 'debug' in node.props && node.props.debug) {
+    asArtifact(ctx, () => renderDebug(ctx, node));
+  }
 
   ctx.restore();
 };

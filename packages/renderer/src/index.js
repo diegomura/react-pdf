@@ -40,6 +40,7 @@ const pdf = (initialValue) => {
     const {
       pdfVersion,
       conformance,
+      tagged,
       language,
       pageLayout,
       pageMode,
@@ -62,11 +63,17 @@ const pdf = (initialValue) => {
       ? '1.4'
       : '1.7';
 
+    // Tagged PDF: content is described by a structure tree that assistive
+    // technology reads. PDF/UA (ISO 14289-1) requires it.
+    const isTagged = !!tagged || conformance === 'PDF/UA';
+
     const ctx = new PDFDocument({
       compress,
       subset: conformance,
+      tagged: isTagged,
       pdfVersion:
-        pdfVersion || (conformance ? conformancePdfVersion : undefined),
+        pdfVersion ||
+        (conformance || isTagged ? conformancePdfVersion : undefined),
       lang: language,
       displayTitle: true,
       autoFirstPage: false,

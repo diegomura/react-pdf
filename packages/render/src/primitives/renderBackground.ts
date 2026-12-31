@@ -4,6 +4,7 @@ import clipNode from '../operations/clipNode';
 import parseColor from '../utils/parseColor';
 import { Context } from '../types';
 import { SafeNode } from '@react-pdf/layout';
+import { asArtifact } from '../operations/structure';
 
 const drawBackground = (ctx: Context, node: SafeNode) => {
   if (!node.box) return;
@@ -24,10 +25,12 @@ const renderBackground = (ctx: Context, node: SafeNode) => {
   const hasBackground = !!node.box && !!node.style?.backgroundColor;
 
   if (hasBackground) {
-    ctx.save();
-    clipNode(ctx, node);
-    drawBackground(ctx, node);
-    ctx.restore();
+    asArtifact(ctx, () => {
+      ctx.save();
+      clipNode(ctx, node);
+      drawBackground(ctx, node);
+      ctx.restore();
+    });
   }
 };
 

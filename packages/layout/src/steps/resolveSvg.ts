@@ -423,6 +423,9 @@ function convertToSvgNode(imageNode: SafeImageNode): SafeSvgNode {
   const height = imageNode.style?.height ?? image.height;
   const viewBox = parseViewbox(image.data.props.viewBox as string);
 
+  // The image's alternate text, for tagged documents
+  const alt = (imageNode.props as { alt?: string })?.alt;
+
   return {
     type: P.Svg,
     props: {
@@ -430,6 +433,7 @@ function convertToSvgNode(imageNode: SafeImageNode): SafeSvgNode {
       height,
       viewBox,
       preserveAspectRatio: { align: 'xMidYMid', meetOrSlice: 'meet' },
+      ...(typeof alt === 'string' && { alt }),
     },
     style: { ...imageNode.style, width, height },
     box: imageNode.box,

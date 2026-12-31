@@ -57,6 +57,14 @@ declare namespace ReactPDF {
     modificationDate?: Date;
     pdfVersion?: PDFVersion;
     conformance?: PDFConformance;
+    /**
+     * Writes a tagged PDF: the text, images and links of the document are
+     * described by a structure tree that screen readers and other assistive
+     * technology read in order, and backgrounds, borders and fixed page
+     * elements are marked as artifacts. Implied by `conformance="PDF/UA"`.
+     * Give images an `alt` text.
+     */
+    tagged?: boolean;
     pageMode?: PageMode;
     pageLayout?: PageLayout;
     ownerPassword?: string;
@@ -173,6 +181,12 @@ declare namespace ReactPDF {
 
   interface BaseImageProps extends NodeProps {
     /**
+     * Alternate text that describes the image in a tagged document (see
+     * `tagged` on Document). Use an empty string for a decorative image,
+     * which assistive technology then skips.
+     */
+    alt?: string;
+    /**
      * Enables debug mode on page bounding box.
      * @see https://react-pdf.org/advanced#debugging
      */
@@ -211,6 +225,13 @@ declare namespace ReactPDF {
   export class Image extends React.Component<ImageProps> {}
 
   interface BaseImageBackgroundProps extends NodeProps {
+    /**
+     * Alternate text that describes the background image in a tagged
+     * document (see `tagged` on Document). Without it, the image is
+     * decorative and assistive technology skips it; the children are read
+     * either way.
+     */
+    alt?: string;
     /**
      * Enables debug mode on page bounding box.
      * @see https://react-pdf.org/advanced#debugging
@@ -451,6 +472,12 @@ declare namespace ReactPDF {
 
   interface CanvasProps extends NodeProps {
     /**
+     * Alternate text that describes the drawing in a tagged document (see
+     * `tagged` on Document). Use an empty string for a decorative drawing,
+     * which assistive technology then skips.
+     */
+    alt?: string;
+    /**
      * Enables debug mode on page bounding box.
      * @see https://react-pdf.org/advanced#debugging
      */
@@ -465,6 +492,12 @@ declare namespace ReactPDF {
   export class Canvas extends React.Component<CanvasProps> {}
 
   interface SVGProps extends NodeProps, SVGPresentationAttributes {
+    /**
+     * Alternate text that describes the drawing in a tagged document (see
+     * `tagged` on Document). Use an empty string for a decorative drawing,
+     * which assistive technology then skips.
+     */
+    alt?: string;
     /**
      * Enables debug mode on page bounding box.
      * @see https://react-pdf.org/advanced#debugging

@@ -1,6 +1,7 @@
 import lineIndexAtHeight from './lineIndexAtHeight';
 import heightAtLineIndex from './heightAtLineIndex';
-import { SafeTextNode } from '../types';
+import hasDynamic from '../node/hasDynamic';
+import { SafeNode, SafeTextNode } from '../types';
 
 const getLineBreak = (node: SafeTextNode, height: number) => {
   const top = node.box?.top || 0;
@@ -32,6 +33,13 @@ const getLineBreak = (node: SafeTextNode, height: number) => {
   return slicedLine;
 };
 
+const hasBookmark = (node: SafeNode): boolean =>
+  (node.children || []).some(
+    (child) =>
+      (child.props && 'bookmark' in child.props && !!child.props.bookmark) ||
+      hasBookmark(child),
+  );
+
 // Also receives contentArea in case it's needed
 const splitText = (node: SafeTextNode, height: number) => {
   const slicedLineIndex = getLineBreak(node, height);
@@ -57,6 +65,11 @@ const splitText = (node: SafeTextNode, height: number) => {
     wasSplit: true,
   });
 
+  // The lines are already laid out, so the next pages don't need the nested
+  // texts, except to render them again or to add their bookmarks
+  const nextChildren =
+    hasDynamic(node) || hasBookmark(node) ? node.children : [];
+
   const next: SafeTextNode = Object.assign({}, node, {
     box: {
       ...node.box,
@@ -72,6 +85,7 @@ const splitText = (node: SafeTextNode, height: number) => {
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
     },
+    children: nextChildren,
     lines: node.lines.slice(slicedLineIndex),
     exclusions: undefined,
     wasSplit: true,

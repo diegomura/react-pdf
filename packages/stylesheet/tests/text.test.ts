@@ -199,6 +199,12 @@ describe('resolve stylesheet text', () => {
     expect(styles.letterSpacing).toBeCloseTo(20 * -0.011);
   });
 
+  test('should resolve fractional letter spacing without a leading zero', () => {
+    const styles = resolveStyle({ letterSpacing: '-.5%', fontSize: 20 });
+
+    expect(styles.letterSpacing).toBeCloseTo(-0.1);
+  });
+
   test('should resolve font family', () => {
     const styles = resolveStyle({ fontFamily: 'Helvetica' });
 

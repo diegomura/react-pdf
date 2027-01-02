@@ -3,7 +3,7 @@ interface PercentMatch {
   value: number;
 }
 
-const PERCENT_REGEX = /(-?\d+\.?\d*)%/;
+const PERCENT_REGEX = /(-?(?:\d+\.?\d*|\.\d+))%/;
 
 /**
  * Parses a percentage string and returns both the numeric value and decimal percent.

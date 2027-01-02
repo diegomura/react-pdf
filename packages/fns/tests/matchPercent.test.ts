@@ -43,6 +43,11 @@ describe('match percent', () => {
     expect(match?.percent).toBe(-0.355);
   });
 
+  test('should keep the sign and decimal point without a leading zero', () => {
+    expect(matchPercent('-.5%')).toEqual({ value: -0.5, percent: -0.005 });
+    expect(matchPercent('.5%')).toEqual(matchPercent('0.5%'));
+  });
+
   test('should return value for zero percent', () => {
     const match = matchPercent('0%');
 

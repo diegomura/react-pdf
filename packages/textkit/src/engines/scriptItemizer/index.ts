@@ -24,9 +24,7 @@ const scriptItemizer = () => {
 
     if (!string) return empty();
 
-    for (let i = 0; i < string.length; i += 1) {
-      const char = string[i];
-
+    for (const char of string) {
       const codePoint = char.codePointAt(0);
       const script = getScript(codePoint);
 
